@@ -7,7 +7,11 @@ function b64u(buf) {
   return Buffer.from(buf).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
-function start({ clientId = 'coffre-navigateur', redirectUris, username = 'moi' } = {}) {
+// Origines admises au point de jeton, comme les « Web origins » du client Keycloak : Keycloak répond
+// 403 {"error":"Invalid origin"} à une requête dont l'en-tête Origin n'y figure pas (constaté le 2026-12-08).
+const EXTENSION_ORIGINS = ['chrome-extension://kainmmlggnfinglcapceocelpngjhnol'];
+
+function start({ clientId = 'coffre-navigateur', redirectUris, username = 'moi', webOrigins = EXTENSION_ORIGINS } = {}) {
   const codes = new Map();   // code → { challenge, redirectUri }
   const tokens = new Set();
   const refreshes = new Set();
@@ -49,6 +53,7 @@ function start({ clientId = 'coffre-navigateur', redirectUris, username = 'moi' 
     }
 
     if (url.pathname === `${oidc}/token` && req.method === 'POST') {
+      if (req.headers.origin && !webOrigins.includes(req.headers.origin)) return send(403, { error: 'Invalid origin' });
       const p = new URLSearchParams(body.toString());
       if (p.get('client_id') !== clientId) return send(401, { error: 'invalid_client' });
       const issue = () => {

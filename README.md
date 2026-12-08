@@ -141,6 +141,14 @@ bash scripts/create-app-client.sh coffre-navigateur --public --no-env --pkce \
   commande avec la bonne adresse (une URI de retour s'ajoute, elle ne remplace rien).
 - Comme pour `oauth-hub` : un **nouveau groupe LDAP** doit aussi être ajouté à ce client.
 
+**1 bis. Origine de l'extension dans les « Web origins » du client** — sans elle, Keycloak refuse
+l'échange du code par `403 {"error":"Invalid origin"}` (Chrome et Edge envoient l'en-tête
+`Origin: chrome-extension://kainmmlggnfinglcapceocelpngjhnol`). `create-app-client.sh` ne l'ajoute pas : par
+l'API d'administration (adresse interne), ajouter `chrome-extension://kainmmlggnfinglcapceocelpngjhnol` aux
+`webOrigins` du client `coffre-navigateur`, sans retirer les autres. ⚠ Relancer `create-app-client.sh` avec
+`--prune-uris` la retirerait. Firefox envoie `moz-extension://<identifiant interne>`, propre à chaque
+installation (visible dans `about:debugging`) : à ajouter de la même façon pour chaque Firefox.
+
 **2. Autoriser l'extension à appeler `storage`** — la clé `KEYCLOAK_*` est gérée par le cadriciel,
 `app-env.sh` la refuse : édition directe, puis redémarrage sans reconstruction :
 

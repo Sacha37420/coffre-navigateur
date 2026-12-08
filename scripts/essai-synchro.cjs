@@ -85,6 +85,10 @@ async function connect(p, lab) {
     await connect(A, lab);
     check('A connecté : espace « moi »', (await A.page.textContent('#l-state')).includes('« moi »'));
     check('connexion par code + PKCE (aucun jeton dans l\'URL de retour)', lab.log.some((l) => l.includes('/token')));
+    const foreign = await fetch(`${lab.url}/auth/realms/ssolab/protocol/openid-connect/token`, {
+      method: 'POST', headers: { Origin: 'https://ailleurs.fr', 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=x',
+    });
+    check('le faux Keycloak refuse une origine non déclarée, comme le vrai (403 Invalid origin)', foreign.status === 403);
     await A.page.waitForFunction(() => document.querySelector('#l-sync-state').textContent.includes('envoyée'), null, { timeout: 20000 });
     check('A : entrée envoyée au premier passage', (await A.page.textContent('#l-sync-state')).includes('1 envoyée'),
       await A.page.textContent('#l-sync-state'));
