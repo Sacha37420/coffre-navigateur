@@ -253,3 +253,16 @@ test('recherche : accents et casse ignorés, plusieurs mots, pierres tombales ma
   assert.deepEqual(searchEntries(all, 'vieille'), []);
   assert.equal(hostOf('https://banque.fr:8443'), 'banque.fr:8443');
 });
+
+test('refus du point de jeton : message fixe selon le code OAuth, jamais la description du serveur', async () => {
+  const { refusal } = await import('../src/lib/oidc.js');
+  const g = refusal(400, { error: 'invalid_grant', error_description: 'Code not valid <secret>' });
+  assert.match(g.message, /code de connexion/);
+  assert.match(g.message, /\(code 400, invalid_grant\)/);
+  assert.ok(!g.message.includes('secret') && !g.message.includes('Code not valid'));
+  assert.match(refusal(401, { error: 'invalid_client' }).message, /ne reconnaît pas l'extension/);
+  assert.match(refusal(403, null).message, /origine non autorisée.*\(code 403\)/);
+  const odd = refusal(400, { error: '<img src=x>' });
+  assert.ok(!odd.message.includes('<img'), 'code inconnu jamais recopié');
+  assert.match(odd.message, /\(code 400\)$/);
+});

@@ -70,8 +70,28 @@ async function postToken(fetchFn, ep, body, now) {
   } catch {
     throw new CoffreError('reseau', 'Le lab est injoignable.');
   }
-  if (!res.ok) throw new CoffreError('connexion', 'La connexion a été refusée par le lab.');
+  if (!res.ok) throw refusal(res.status, await res.json().catch(() => null));
   return tokensFrom(await res.json().catch(() => null), now);
+}
+
+/**
+ * Refus du point de jeton : message FIXE choisi d'après le code d'erreur OAuth (énumération de la RFC 6749),
+ * jamais la description du serveur recopiée. Sert au diagnostic sans rien divulguer.
+ */
+export function refusal(status, body) {
+  const code = typeof body?.error === 'string' ? body.error : '';
+  const known = {
+    invalid_grant: 'Le lab a refusé le code de connexion (expiré, déjà utilisé, ou adresse de retour différente de celle '
+      + 'de la demande). Réessayez ; si cela se répète, vérifiez l\'adresse de retour de ce navigateur dans Keycloak.',
+    invalid_client: 'Le lab ne reconnaît pas l\'extension (client Keycloak « coffre-navigateur » absent ou désactivé).',
+    unauthorized_client: 'Le client Keycloak « coffre-navigateur » n\'est pas autorisé à ce type de connexion.',
+    invalid_request: 'Le lab juge la demande de connexion incomplète ou invalide (PKCE ou origine refusés).',
+    unsupported_grant_type: 'Le lab refuse ce type de connexion pour le client « coffre-navigateur ».',
+  };
+  const msg = known[code] || (status === 403
+    ? 'Le lab refuse la demande venant de ce navigateur (origine non autorisée pour le client « coffre-navigateur »).'
+    : 'La connexion a été refusée par le lab.');
+  return new CoffreError('connexion', `${msg} (code ${status}${code && known[code] ? `, ${code}` : ''})`);
 }
 
 export function exchangeCode(fetchFn, ep, { code, verifier, redirectUri, now = Date.now() }) {
