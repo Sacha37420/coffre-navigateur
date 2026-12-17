@@ -266,3 +266,59 @@ test('refus du point de jeton : message fixe selon le code OAuth, jamais la desc
   assert.ok(!odd.message.includes('<img'), 'code inconnu jamais recopié');
   assert.match(odd.message, /\(code 400\)$/);
 });
+
+test('jetons scellés par la clé du coffre : survivent au redémarrage, illisibles coffre verrouillé ou autre coffre', async () => {
+  const { createVault } = await import('../src/lib/crypto.js');
+  const v = await createVault('cheval agrafe batterie correcte');
+  const autre = await createVault('une autre phrase bien longue');
+  const local = memArea();
+  let key = { key: v.key, keyId: v.keyId };
+  const make = (session = memArea()) => {
+    const clock = { t: 1_000_000 };
+    let n = 0;
+    const f = fakeFetch((url, init) => ({ json: { access_token: `A${++n}`, refresh_token: `R${n}`, expires_in: 300, refresh_expires_in: 1800 } }));
+    const auth = createAuth({
+      local, session, fetch: f, now: () => clock.t, vaultKey: async () => key,
+      identity: { redirectUrl: () => 'https://ext/', launch: async (u) => `https://ext/?state=${new URL(u).searchParams.get('state')}&code=C` },
+    });
+    return { auth, session, clock, f };
+  };
+  const s1 = make();
+  await s1.auth.setLab('https://lab.fr');
+  await s1.auth.login();
+  const sealed = JSON.stringify(local.m.get('jetons_scelles'));
+  assert.ok(sealed && !sealed.includes('A1') && !sealed.includes('R1'), 'copie chiffrée, rien de lisible');
+
+  const s2 = make();                                     // « redémarrage » : session vide
+  assert.equal(await s2.auth.token(), 'A1');
+  assert.equal(s2.f.calls.length, 0, 'ni reconnexion ni appel réseau');
+
+  key = null;                                            // coffre verrouillé
+  const s3 = make();
+  assert.equal(await s3.auth.connected(), false);
+  key = { key: autre.key, keyId: autre.keyId };          // autre coffre installé
+  assert.equal(await make().auth.connected(), false);
+
+  key = { key: v.key, keyId: v.keyId };
+  await make().auth.logout();
+  assert.equal(local.m.has('jetons_scelles'), false, 'déconnexion : copie effacée');
+});
+
+test('session ouverte coffre verrouillé : scellée au déverrouillage suivant', async () => {
+  const { createVault } = await import('../src/lib/crypto.js');
+  const v = await createVault('cheval agrafe batterie correcte');
+  const local = memArea();
+  const session = memArea();
+  let key = null;
+  const auth = createAuth({
+    local, session, fetch: fakeFetch(() => ({ json: { access_token: 'A', refresh_token: 'R', expires_in: 300, refresh_expires_in: 1800 } })),
+    vaultKey: async () => key,
+    identity: { redirectUrl: () => 'https://ext/', launch: async (u) => `https://ext/?state=${new URL(u).searchParams.get('state')}&code=C` },
+  });
+  await auth.setLab('https://lab.fr');
+  await auth.login();
+  assert.equal(local.m.has('jetons_scelles'), false);
+  key = { key: v.key, keyId: v.keyId };
+  await auth.resealIfNeeded();
+  assert.ok(local.m.has('jetons_scelles'));
+});

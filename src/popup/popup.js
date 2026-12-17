@@ -91,6 +91,7 @@ async function refreshVault() {
   if (state === 'verrouille') $('v-pass').focus();
   await refreshProposal(state);
   if (state === 'deverrouille') {
+    refreshSync().catch(() => {});
     const k = await vault.key();
     quick = k ? (await entryStore().decryptAll(k.key, k.keyId)).entries : [];
     renderQuick();
@@ -125,6 +126,31 @@ $('v-prop-non').addEventListener('click', async () => {
   try { await ask('save:ignorer', { tabId: activeTabId }); } catch { /* rien */ }
   $('v-proposition').hidden = true;
 });
+
+// État de la synchronisation (comme l'accueil de l'application).
+function ago(at) {
+  const m = Math.round((Date.now() - at) / 60_000);
+  return m < 1 ? 'à l\'instant' : m < 60 ? `il y a ${m} min` : new Date(at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' });
+}
+async function refreshSync() {
+  const e = await ask('etat');
+  const online = !!(e.lab?.origin && e.lab.username && e.connected);
+  $('v-sync-go').hidden = !online;
+  $('v-lab').hidden = online;
+  const s = e.synchro;
+  $('v-sync').textContent = !online ? 'Non connecté au lab : mots de passe sur ce navigateur seulement.'
+    : !s ? `Connecté : espace « ${e.lab.username} ».`
+      : s.ok ? `Synchronisé ${ago(s.at)} (${s.report.received} reçue(s), ${s.report.sent} envoyée(s)).`
+        : `Dernière synchronisation en échec : ${s.message}`;
+}
+$('v-sync-go').addEventListener('click', async () => {
+  $('v-sync').textContent = 'Synchronisation…';
+  try { await ask('synchroniser'); } catch (e) { $('v-sync').textContent = e.message; return; }
+  await refreshSync();
+  await refreshVault();
+});
+$('v-lab').addEventListener('click', () => { api.runtime.openOptionsPage(); window.close(); });
+$('version').textContent = `Version ${api.runtime.getManifest().version}`;
 
 const openPage = (path) => { api.tabs.create({ url: api.runtime.getURL(path) }); window.close(); };
 $('v-q').addEventListener('input', () => { $('v-info').textContent = ''; renderQuick(); });

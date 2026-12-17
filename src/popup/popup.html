@@ -37,6 +37,11 @@
           <button class="primary" id="v-all" type="button">Mes mots de passe</button>
           <button id="v-add" type="button">Ajouter</button>
         </div>
+        <p id="v-sync" class="muted" aria-live="polite"></p>
+        <div class="row">
+          <button id="v-sync-go" type="button" hidden>Synchroniser</button>
+          <button id="v-lab" type="button" hidden>Se connecter au lab</button>
+        </div>
         <div class="row">
           <button id="v-lock" type="button">Verrouiller</button>
           <button id="v-manage2" type="button">Gérer le coffre</button>
@@ -62,6 +67,7 @@
       <label><input type="checkbox" id="avoidAmbiguous" checked> sans caractères ambigus (l, 1, O, 0…)</label>
     </fieldset>
     <p id="info" class="muted"></p>
+    <p id="version" class="muted"></p>
   </main>
   <script type="module" src="popup.js"></script>
 </body>

@@ -1,4 +1,4 @@
-import { CoffreError, createVault, MIN_PASSPHRASE, parseKeyFile } from '../lib/crypto.js';
+import { changePassphrase, CoffreError, createVault, MIN_PASSPHRASE, parseKeyFile } from '../lib/crypto.js';
 import { api, ask, extensionVault, keyFileName } from '../lib/extension.js';
 import { labEndpoints, normalizeLabUrl } from '../lib/lab-config.js';
 import DEFAULTS from '../defaults.js';
@@ -48,9 +48,9 @@ async function readFileInput(id) {
   return parseKeyFile(await file.text());
 }
 
-async function saveKeyFile(keyFile, usePicker) {
+async function saveKeyFile(keyFile, usePicker, suffix = '') {
   const text = JSON.stringify(keyFile, null, 2) + '\n';
-  const name = keyFileName(keyFile);
+  const name = keyFileName(keyFile, suffix);
   if (usePicker && 'showSaveFilePicker' in window) {
     try {
       const handle = await window.showSaveFilePicker({
@@ -92,8 +92,41 @@ async function refresh() {
     $('d-autolock').value = String(autoLockMinutes);
   }
   show(st.state);
-  if (st.state === 'deverrouille') { await refreshLab(); await refreshPrefill(); }
+  if (st.state === 'deverrouille') { await refreshLab(); await refreshPrefill(); await refreshSetup(); }
 }
+
+// ---------- Mise en route (comme l'écran « Saisie automatique » de l'application) ----------
+const mark = (id, ok, okText, todoText) => {
+  $(id).dataset.ok = String(ok);
+  $(id).textContent = ok ? `✓ ${okText}` : `✗ ${todoText}`;
+};
+
+async function refreshSetup() {
+  const e = await ask('etat');
+  const pf = await ask('preremplissage_etat');
+  const gm = !!((await api.storage.local.get('mise_en_route')).mise_en_route?.gestionnaire);
+  const lab = !!(e.lab?.origin && e.lab.username && e.connected);
+  mark('s-lab', lab, `Connecté : espace « ${e.lab?.username ?? ''} ».`, 'Pas encore connecté.');
+  mark('s-pf', pf.actif, 'Activé.', 'Pas encore activé.');
+  mark('s-gm', gm, 'Fait.', 'À faire (l\'extension ne peut pas le vérifier elle-même).');
+  $('s-lab-go').hidden = lab;
+  $('s-pf-go').hidden = pf.actif;
+  $('s-gm-open').hidden = gm;
+  $('s-gm-done').hidden = gm;
+  $('setup-card').hidden = lab && pf.actif && gm;
+}
+
+$('s-lab-go').addEventListener('click', () => connectLab());
+$('s-pf-go').addEventListener('click', () => enablePrefill());
+$('s-gm-open').addEventListener('click', () => {
+  const edge = navigator.userAgent.includes('Edg/');
+  api.tabs.create({ url: edge ? 'edge://settings/passwords' : 'chrome://password-manager/settings' })
+    .catch(() => fail(new CoffreError('reglage', `Ouvrez à la main : ${edge ? 'edge://settings/passwords' : 'chrome://password-manager/settings'}`)));
+});
+$('s-gm-done').addEventListener('click', async () => {
+  await api.storage.local.set({ mise_en_route: { gestionnaire: true } });
+  await refreshSetup();
+});
 
 // ---------- Préremplissage ----------
 async function refreshPrefill() {
@@ -103,7 +136,7 @@ async function refreshPrefill() {
   $('pf-off').hidden = !r.actif;
 }
 
-$('pf-on').addEventListener('click', async () => {
+async function enablePrefill() {
   try {
     // Demandée tout de suite dans le clic (exigence de Firefox), avant toute attente.
     const granted = await api.permissions.request({ origins: PREFILL_ORIGINS });
@@ -111,9 +144,12 @@ $('pf-on').addEventListener('click', async () => {
     await ask('preremplissage', { actif: true });
     await refreshPrefill();
   } catch (e) { fail(e); }
-});
+  await refreshSetup();
+}
+$('pf-on').addEventListener('click', () => enablePrefill());
 $('pf-off').addEventListener('click', async () => {
   try { await ask('preremplissage', { actif: false }); await refreshPrefill(); } catch (e) { fail(e); }
+  await refreshSetup();
 });
 $('pf-forget').addEventListener('click', async () => {
   try { await ask('sites_refuses_oublier'); $('pf-state').textContent = 'Sites « Jamais » oubliés.'; } catch (e) { fail(e); }
@@ -131,36 +167,37 @@ function syncLine(s) {
 
 async function refreshLab() {
   const e = await ask('etat');
-  // Sans adresse enregistrée : celle de l'installation est proposée, mais rien n'est fait sans le
-  // clic « Enregistrer l'adresse » (c'est lui qui demande l'autorisation d'accès au site).
+  // Sans adresse enregistrée : celle de l'installation est proposée ; rien n'est fait sans le clic
+  // « Se connecter » (c'est lui qui demande l'autorisation d'accès au site).
   if (document.activeElement !== $('l-url')) $('l-url').value = e.lab?.origin ?? DEFAULTS.labUrl;
   $('l-redirect').textContent = e.redirectUrl;
   const hasLab = !!e.lab?.origin;
   const online = hasLab && e.connected && !!e.lab.username;
-  $('l-state').textContent = !hasLab ? 'Aucune adresse enregistrée.'
+  $('l-state').textContent = !hasLab ? 'Non connecté.'
     : online ? `Connecté : espace « ${e.lab.username} ».`
       : e.lab.username ? 'Session expirée : reconnectez-vous.' : 'Non connecté.';
-  $('l-login').hidden = !hasLab || online;
+  $('l-login').hidden = online;
   $('l-sync').hidden = !online;
   $('l-logout').hidden = !online;
   $('l-sync-state').textContent = syncLine(e.synchro);
 }
 
-$('l-save').addEventListener('click', async () => {
+/** Connexion en un clic : accès au site (demandé dans le clic), adresse enregistrée si elle change, connexion. */
+async function connectLab() {
   try {
     // L'autorisation doit être demandée tout de suite dans le clic (Firefox), avant toute attente.
-    const origin = normalizeLabUrl($('l-url').value);
+    const origin = normalizeLabUrl($('l-url').value || DEFAULTS.labUrl);
     const granted = await api.permissions.request({ origins: [labEndpoints({ origin }).permission] });
     if (!granted) throw new CoffreError('reglage', 'Sans cette autorisation, l\'extension ne peut pas joindre le lab.');
-    await ask('definir_lab', { url: origin });
-    await refreshLab();
+    const e = await ask('etat');
+    if (e.lab?.origin !== origin) await ask('definir_lab', { url: origin });
+    $('l-state').textContent = 'Connexion… (une fenêtre du lab peut s\'ouvrir)';
+    await ask('connexion');
   } catch (e) { fail(e); }
-});
-$('l-login').addEventListener('click', async () => {
-  $('l-state').textContent = 'Connexion… (une fenêtre du lab peut s\'ouvrir)';
-  try { await ask('connexion'); } catch (e) { fail(e); }
   await refreshLab();
-});
+  await refreshSetup();
+}
+$('l-login').addEventListener('click', () => connectLab());
 $('l-sync').addEventListener('click', async () => {
   $('l-sync-state').textContent = 'Synchronisation…';
   try { await ask('synchroniser'); } catch (e) { fail(e); }
@@ -169,6 +206,7 @@ $('l-sync').addEventListener('click', async () => {
 $('l-logout').addEventListener('click', async () => {
   try { await ask('deconnexion'); } catch (e) { fail(e); }
   await refreshLab();
+  await refreshSetup();
 });
 
 // ---------- Aucun coffre ----------
@@ -274,6 +312,31 @@ $('d-lock').addEventListener('click', async () => { await vault.lock(); await re
 $('d-save-picker').addEventListener('click', async () => saveKeyFile(await vault.keyFile(), true).catch(fail));
 $('d-save-download').addEventListener('click', async () => saveKeyFile(await vault.keyFile(), false).catch(fail));
 
+// ---------- Copie partageable du fichier de clé (même coffre, autre phrase ; le fichier local ne change pas) ----------
+let shareCopy = null;
+strengthOn('x-new1', 'x-strength');
+$('x-save-picker').hidden = !('showSaveFilePicker' in window);
+$('x-go').addEventListener('click', async () => {
+  $('x-result').textContent = '';
+  $('x-save').hidden = true;
+  shareCopy = null;
+  try {
+    const old = $('x-old').value;
+    const next = $('x-new1').value;
+    checkNewPassphrase(next, $('x-new2').value);
+    if (next.normalize('NFC') === old.normalize('NFC')) {
+      throw new CoffreError('phrase_courte', 'Choisissez une phrase différente de la vôtre : c\'est tout l\'intérêt de la copie.');
+    }
+    shareCopy = await busy('x-busy', async () => changePassphrase(await vault.keyFile(), old, next));
+    $('x-old').value = $('x-new1').value = $('x-new2').value = '';
+    $('x-result').className = 'alert ok';
+    $('x-result').textContent = 'Copie créée : enregistrez-la ci-dessous. Elle s\'ouvre avec la phrase de la copie, pas avec la vôtre.';
+    $('x-save').hidden = false;
+  } catch (e) { fail(e); }
+});
+$('x-save-picker').addEventListener('click', () => shareCopy && saveKeyFile(shareCopy, true, '-partage').catch(fail));
+$('x-save-download').addEventListener('click', () => shareCopy && saveKeyFile(shareCopy, false, '-partage').catch(fail));
+
 strengthOn('p-new1', 'p-strength');
 $('p-go').addEventListener('click', async () => {
   try {
@@ -294,4 +357,5 @@ api.storage.onChanged.addListener((_c, areaName) => {
   }
 });
 
+$('version').textContent = `Version ${api.runtime.getManifest().version}`;
 refresh().catch(fail);

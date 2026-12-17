@@ -12,3 +12,8 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
 .guide dd { margin: 4px 0 16px 0; }
 .donts { list-style: none; padding-left: 0; }
 kbd { font-family: ui-monospace, monospace; border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
+ol.setup { padding-left: 20px; }
+ol.setup li { margin: 12px 0; }
+ol.setup .etat { display: block; margin: 4px 0; font-weight: 600; }
+ol.setup .etat[data-ok=true] { color: var(--ok); }
+ol.setup .etat[data-ok=false] { color: var(--warn); }

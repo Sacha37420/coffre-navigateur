@@ -222,6 +222,39 @@ onglet, racine d'ombre fermée, index en empreintes seulement). Non essayés : F
 **Tests à passer avant de clore le lot :**
 - [ ] Installation réelle dans Firefox, Chrome et Edge, parcours du guide suivi à la lettre
 
+## Lot 13 — Extension : parité avec l'application, copie de clé partageable, synchronisation durable   ·   statut : livré
+**Objectif :** l'extension Chromium/Edge offre tout ce que fait l'application Android (hors empreinte), se
+synchronise aussi proprement, et sait exporter une copie partageable du fichier de clé.
+**Décisions du propriétaire (2026-12-17) :** « copie de clé, autre phrase » (un fichier de clé protégé par une phrase
+différente, qu'on peut transmettre sans révéler la sienne) ; pas de déverrouillage biométrique dans l'extension.
+**Tâches :**
+- [x] Session au lab gardée **chiffrée par la clé du coffre** dans `storage.local` (comme l'application) : après un
+  redémarrage du navigateur, le déverrouillage suffit à resynchroniser, sans reconnexion ; illisible coffre
+  verrouillé ; effacée à la déconnexion, au changement d'adresse et au retrait du coffre
+- [x] Connexion en un clic : « Se connecter » demande l'accès au site, enregistre l'adresse et ouvre la connexion
+  (l'adresse préremplie reste modifiable)
+- [x] Mise en route guidée (comme l'écran « Saisie automatique » de l'application) : état ✓/✗ et bouton pour
+  1. connexion au lab, 2. préremplissage sur les sites, 3. gestionnaire intégré du navigateur à désactiver ;
+  proposée après la création ou l'import
+- [x] Popup : état de la synchronisation (dernier passage, erreur), « Synchroniser », numéro de version
+- [x] Copie partageable du fichier de clé : phrase actuelle + nouvelle phrase (deux fois, solidité) ⇒ un fichier
+  `…-partage.coffre-cle` qui ouvre le même coffre avec l'autre phrase ; le fichier du navigateur ne change pas ;
+  avertissements (qui a le fichier et cette phrase lit tout ; la phrase par un autre moyen que le fichier)
+- [x] Numéro de version sur les pages de l'extension
+**Tests à passer avant de clore le lot :**
+- [x] Tests unitaires : jetons scellés (redémarrage simulé, autre coffre, coffre verrouillé, déconnexion), copie
+  partageable (même clé, autre phrase, l'ancienne phrase ne l'ouvre pas, le fichier local inchangé)
+- [x] Essais Chromium : connexion en un clic, redémarrage simulé puis synchronisation sans reconnexion, mise en
+  route (états), copie partageable importée dans un second profil avec l'autre phrase, popup (état, version)
+**Vérifié le :** 2026-12-17 — `npm test` 73/73 ; `npm run essai` : création 25/25, synchronisation 18/18 (dont le
+faux Keycloak qui refuse une origine non déclarée, comme le vrai), entrées 23/23, préremplissage 33/33, parité 19/19
+(mise en route : états ✓/✗ et boutons, carte retirée une fois tout fait ; connexion en un clic ; session scellée,
+aucun jeton lisible ; « redémarrage » simulé puis déverrouillage : entrée d'un autre navigateur reçue sans
+reconnexion ; popup : état, « Synchroniser », version ; copie partageable : même phrase refusée, phrase actuelle
+fausse refusée, même `key_id`, autre emballage, fichier local inchangé, votre phrase ne l'ouvre pas, l'autre
+phrase l'ouvre et reçoit les entrées du lab). Défaut de test corrigé : `waitForFunction` avec une fonction async
+n'attendait rien. Non essayés : Edge réel, le vrai lab (en attente de l'origine de l'extension dans Keycloak).
+
 ## Application Android (`android/`)
 
 Décision du propriétaire (2026-11-21) : une application Android complète, parce que Chrome pour

@@ -31,8 +31,9 @@ export function extensionVault() {
 
 export const entryStore = () => createEntryStore(localArea());
 
-export function extensionAuth() {
+export function extensionAuth(vault = extensionVault()) {
   return createAuth({
+    vaultKey: () => vault.peekKey(),
     local: localArea(),
     session: area(api.storage.session),
     fetch: (...a) => globalThis.fetch(...a),
@@ -55,6 +56,6 @@ export async function ask(type, payload = {}) {
   return r;
 }
 
-export function keyFileName(keyFile) {
-  return `coffre-du-lab-${keyFile.key_id.slice(0, 6)}.coffre-cle`;
+export function keyFileName(keyFile, suffix = '') {
+  return `coffre-du-lab-${keyFile.key_id.slice(0, 6)}${suffix}.coffre-cle`;
 }

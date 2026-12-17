@@ -19,7 +19,7 @@ button, .button {
   border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit;
   display: inline-flex; align-items: center; justify-content: center; text-decoration: none;
 }
-button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+button.primary, .button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 button.danger { color: var(--danger); border-color: var(--danger); }
 button:disabled { opacity: .5; cursor: not-allowed; }
 input[type=password], input[type=text], select {

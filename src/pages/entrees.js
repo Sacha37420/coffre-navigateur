@@ -215,8 +215,10 @@ api.storage.onChanged.addListener((changes, areaName) => {
   } else if (areaName === 'session' && changes.session && !changes.session.oldValue) {
     load();
   } else if (areaName === 'local' && changes.entrees && !dirty) {
-    load().then(() => { if (selected && selected !== 'nouveau') fill(entries.find((x) => x.id === selected)); });
+    $('version').textContent = `Version ${api.runtime.getManifest().version}`;
+load().then(() => { if (selected && selected !== 'nouveau') fill(entries.find((x) => x.id === selected)); });
   }
 });
 
+$('version').textContent = `Version ${api.runtime.getManifest().version}`;
 load().then(() => { if (location.hash === '#nouveau' && entries) select('nouveau'); }).catch(fail);

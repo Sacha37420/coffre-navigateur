@@ -42,8 +42,6 @@ async function connect(page, lab) {
   await page.goto(`chrome-extension://${ID}/pages/coffre.html`);
   await page.waitForSelector('#view-deverrouille:not([hidden])');
   await page.fill('#l-url', lab.url);
-  await page.click('#l-save');
-  await page.waitForSelector('#l-login:not([hidden])');
   await page.click('#l-login');
   await page.waitForSelector('#l-sync:not([hidden])', { timeout: 20000 });
 }

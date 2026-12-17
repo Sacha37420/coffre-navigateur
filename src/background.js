@@ -13,7 +13,7 @@ import { createStorageClient } from './lib/storage-client.js';
 import { synchronize } from './lib/sync.js';
 
 const vault = extensionVault();
-const auth = extensionAuth();
+const auth = extensionAuth(vault);
 const store = entryStore();
 const local = localArea();
 
@@ -294,6 +294,7 @@ const handlers = {
     return r;
   },
   async oublier_entrees() {
+    await auth.forget();
     await store.clear();
     await local.remove(K_SYNC_STATUS);
     await local.remove(K_INDEX);
@@ -328,9 +329,12 @@ api.alarms.onAlarm.addListener((alarm) => {
   if (alarm.name === SYNC_ALARM) runSync();
 });
 
-// Synchronise dès que le coffre est déverrouillé, où que ce soit.
+// Synchronise dès que le coffre est déverrouillé, où que ce soit (après avoir scellé une session ouverte
+// coffre verrouillé, pour qu'elle survive à un redémarrage du navigateur).
 api.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === 'session' && changes.session?.newValue && !changes.session.oldValue) runSync();
+  if (areaName === 'session' && changes.session?.newValue && !changes.session.oldValue) {
+    auth.resealIfNeeded().catch(() => {}).then(() => runSync());
+  }
 });
 
 api.alarms.get(SYNC_ALARM).then((a) => {

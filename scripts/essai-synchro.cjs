@@ -59,8 +59,6 @@ async function connect(p, lab) {
   await p.page.reload();
   await p.page.waitForSelector('#view-deverrouille:not([hidden])');
   await p.page.fill('#l-url', lab.url);
-  await p.page.click('#l-save');
-  await p.page.waitForSelector('#l-login:not([hidden])');
   await p.page.click('#l-login');
   await p.page.waitForSelector('#l-sync:not([hidden])', { timeout: 20000 });
 }
@@ -79,7 +77,7 @@ async function connect(p, lab) {
     await A.page.reload();
     await A.page.waitForSelector('#view-deverrouille:not([hidden])');
     await A.page.fill('#l-url', 'http://exemple.fr');
-    await A.page.click('#l-save');
+    await A.page.click('#l-login');
     check('adresse http hors boucle locale refusée', (await A.page.textContent('#error')).includes('https'));
 
     await connect(A, lab);

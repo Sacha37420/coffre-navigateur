@@ -24,7 +24,8 @@ Même discipline que le lab : écrire le lot dans `FEUILLE_DE_ROUTE.md` avant de
 - Aucune bibliothèque de chiffrement maison ni externe : **WebCrypto seulement**.
 - Messages d'erreur fixes : jamais un secret, un contenu ou une réponse serveur recopiée.
 - Rien de sensible dans `console.*`, ni dans `storage.local` en clair (`storage.local` ne garde
-  que le fichier de clé chiffré et les enveloppes ; la clé déverrouillée vit en `storage.session`).
+  que le fichier de clé chiffré, les enveloppes, les jetons du lab **scellés par la clé du coffre** et des
+  empreintes ; la clé déverrouillée vit en `storage.session`).
 
 ## Extension
 
@@ -51,6 +52,9 @@ Même discipline que le lab : écrire le lot dans `FEUILLE_DE_ROUTE.md` avant de
 - Pas de secret dans le dépôt ; un `*.coffre-cle` n'y entre jamais (ignoré par git).
 
 ## Tests
+
+Dans un essai Playwright, ne jamais passer une fonction `async` à `waitForFunction` : la promesse rendue est
+toujours « vraie », l'attente ne fait rien. Scruter avec `page.evaluate` (voir `until` dans `essai-parite.cjs`).
 
 `npm test` (Node, sans dépendance) et `npm run essai` (Chromium : création, puis synchronisation
 contre `scripts/faux-lab.cjs`). Aucun test n'appelle le vrai lab ; `storage` et Keycloak sont

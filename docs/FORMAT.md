@@ -105,12 +105,24 @@ Aucun secret. Sert à refuser de synchroniser avec un navigateur qui a chargé u
 - `storage.session`, sous `propositions` : `{ <id d'onglet>: { origin, username, password, kind, entryId, at } }`,
   la proposition d'enregistrement faite après une soumission de formulaire, 3 minutes au plus, en mémoire
   seulement, effacée dès qu'on y répond.
+- `storage.local`, sous `jetons_scelles` : `{ key_id, iv, ct }`, les jetons de la session au lab chiffrés en
+  AES-256-GCM par la **clé du coffre** (données associées `coffre-navigateur/jetons|1|<key_id>`, IV neuf à chaque
+  écriture), comme l'application Android : après un redémarrage du navigateur, le déverrouillage suffit à reprendre
+  la synchronisation. Illisible coffre verrouillé ; effacé à la déconnexion, au changement d'adresse et au retrait.
+- `storage.local`, sous `mise_en_route` : `{ gestionnaire: true }` quand l'utilisateur indique avoir désactivé le
+  gestionnaire de mots de passe intégré du navigateur (rien de secret).
 - `storage.local`, sous `index_sites` et `sites_refuses` : empreintes SHA-256 hexadécimales de
   `<key_id>|<origin>` (sites connus du coffre ; sites « Jamais pour ce site »), pour savoir sans
   déverrouiller si un site est connu. Limite : quelqu'un qui lit le disque peut tester une liste de
   sites contre ces empreintes (le `key_id` est public).
 
-## 6. Ce que le chiffrement ne protège pas (limites connues)
+## 6. Copie partageable du fichier de clé
+
+Un fichier de clé §2 dont la clé de coffre est emballée sous une **autre** phrase de passe (même `key_id`, `salt`,
+`iv` et `wrapped` neufs) : il ouvre le même coffre. Nom `coffre-du-lab-<6 premiers caractères>-partage.coffre-cle`.
+Le fichier de clé du navigateur n'est pas modifié. Révoquer un tel accès demande un nouveau coffre.
+
+## 7. Ce que le chiffrement ne protège pas (limites connues)
 
 - Le serveur et toute app qui reçoit le jeton de l'utilisateur voient le **nombre** d'entrées,
   leur taille et leurs dates de dépôt, et peuvent les **supprimer** ou servir une **ancienne**

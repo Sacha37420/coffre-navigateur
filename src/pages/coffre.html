@@ -10,7 +10,7 @@
 <main>
   <header>
     <h1>Coffre du lab</h1>
-    <a href="guide.html" target="_blank">Mode d'emploi détaillé</a>
+    <span><a href="guide.html" target="_blank">Mode d'emploi détaillé</a> · <span class="muted" id="version"></span></span>
   </header>
 
   <div id="error" class="alert danger" role="alert" hidden></div>
@@ -132,6 +132,25 @@
 
   <!-- ===== Déverrouillé ===== -->
   <section id="view-deverrouille" hidden>
+    <div class="card" id="setup-card">
+      <h2>Mise en route</h2>
+      <p class="muted">Trois réglages, une seule fois, pour que l'extension fasse tout ce que fait l'application du téléphone.</p>
+      <ol class="setup">
+        <li><strong>Se connecter au lab</strong> — vos mots de passe se synchronisent avec vos autres navigateurs et votre téléphone.
+          <span class="etat" id="s-lab"></span>
+          <button id="s-lab-go" class="primary" type="button">Se connecter</button></li>
+        <li><strong>Activer le préremplissage</strong> — vos comptes proposés sur les sites, et l'enregistrement à la saisie.
+          <span class="etat" id="s-pf"></span>
+          <button id="s-pf-go" class="primary" type="button">Activer</button></li>
+        <li><strong>Désactiver le gestionnaire intégré du navigateur</strong> — sinon il propose aussi d'enregistrer, en double.
+          Dans Chrome : <code>chrome://password-manager/settings</code> ; dans Edge : <code>edge://settings/passwords</code>,
+          puis désactivez « Proposer d'enregistrer les mots de passe » (et la connexion automatique).
+          <span class="etat" id="s-gm"></span>
+          <span class="actions"><button id="s-gm-open" type="button">Ouvrir ces réglages</button>
+          <button id="s-gm-done" type="button">C'est fait</button></span></li>
+      </ol>
+    </div>
+
     <div class="card">
       <h2>Coffre ouvert</h2>
       <p id="d-status" class="muted"></p>
@@ -146,12 +165,11 @@
       <p class="muted">Vos mots de passe sont déposés <strong>chiffrés</strong> dans votre espace personnel
         du stockage du lab, pour les retrouver sur vos autres navigateurs. Le fichier de clé, lui, ne
         passe jamais par le lab.</p>
+      <p id="l-state" aria-live="polite"></p>
       <label class="field"><span>Adresse du lab</span>
         <input type="text" id="l-url" placeholder="https://mon-domaine.fr" inputmode="url" autocomplete="off" spellcheck="false"></label>
-      <div class="actions"><button id="l-save" type="button">Enregistrer l'adresse</button></div>
-      <p id="l-state" aria-live="polite"></p>
       <div class="actions">
-        <button class="primary" id="l-login" type="button" hidden>Se connecter</button>
+        <button class="primary" id="l-login" type="button">Se connecter</button>
         <button id="l-sync" type="button" hidden>Synchroniser maintenant</button>
         <button id="l-logout" type="button" hidden>Se déconnecter</button>
       </div>
@@ -190,6 +208,31 @@
       <div class="actions">
         <button id="d-save-picker" type="button" hidden>Enregistrer sur la clé USB…</button>
         <button id="d-save-download" type="button">Télécharger le fichier de clé</button>
+      </div>
+    </div>
+
+    <div class="card" id="share-card">
+      <h3>Copie partageable du fichier de clé</h3>
+      <p>Un fichier de clé qui ouvre <strong>ce même coffre</strong>, mais avec une <strong>autre phrase de passe</strong>
+        que la vôtre : pour le transmettre (à un proche de confiance, vers un appareil où vous ne voulez pas taper
+        votre phrase habituelle) sans révéler votre phrase. Votre fichier et votre phrase ne changent pas.</p>
+      <div class="alert warn">
+        <p><strong>Qui a ce fichier et cette autre phrase lit tous vos mots de passe.</strong> Transmettez la phrase par
+          un autre moyen que le fichier (de vive voix, sur papier), jamais dans le même message. Préférez une clé USB
+          au courrier électronique ou à une messagerie. Pour retirer cet accès plus tard, il faut créer un nouveau coffre.</p>
+      </div>
+      <label class="field"><span>Votre phrase de passe actuelle</span><input type="password" id="x-old" autocomplete="current-password"></label>
+      <label class="field"><span>Phrase de passe de la copie (différente de la vôtre)</span><input type="password" id="x-new1" autocomplete="new-password"></label>
+      <p class="strength" id="x-strength" aria-live="polite"></p>
+      <label class="field"><span>Retapez-la</span><input type="password" id="x-new2" autocomplete="new-password"></label>
+      <div class="actions">
+        <button id="x-go" type="button" class="primary">Créer la copie partageable</button>
+      </div>
+      <p class="muted" id="x-busy" hidden>Création… (quelques secondes)</p>
+      <p id="x-result" aria-live="polite"></p>
+      <div class="actions" id="x-save" hidden>
+        <button id="x-save-picker" type="button" hidden>Enregistrer sur la clé USB…</button>
+        <button id="x-save-download" type="button">Télécharger la copie</button>
       </div>
     </div>
 
