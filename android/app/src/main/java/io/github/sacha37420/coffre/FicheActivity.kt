@@ -97,9 +97,16 @@ class FicheActivity : Activity() {
         v<Button>(R.id.f_supprimer).visibility = if (e == null) View.GONE else View.VISIBLE
         val fmt = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
         v<TextView>(R.id.f_meta).text = e?.let {
-            getString(R.string.fiche_meta, fmt.format(Date.from(Instant.parse(it.getString("created")))),
-                fmt.format(Date.from(Instant.parse(it.getString("updated")))))
-        }.orEmpty()
+            val sb = android.text.SpannableStringBuilder(getString(R.string.fiche_meta, fmt.format(Date.from(Instant.parse(it.getString("created")))),
+                fmt.format(Date.from(Instant.parse(it.getString("updated"))))))
+            Entries.passwordAge(it)?.let { a ->
+                sb.append("\n")
+                EntreesActivity.appendAge(sb, a, this)
+                sb.append(" (").append(getString(R.string.age_fiche, DateFormat.getDateInstance(DateFormat.SHORT).format(Date.from(Instant.parse(a.since))),
+                    if (a.fallback) getString(R.string.age_defaut) else "")).append(")")
+            }
+            sb
+        } ?: ""
         setRevealed(false)
     }
 

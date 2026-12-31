@@ -160,4 +160,11 @@
     <string name="rotate_confirm_forcee">Renouveler la clé après une fuite ? Chacun de vos autres appareils devra réimporter le nouveau fichier par clé USB.</string>
     <string name="rotate_done">Clé renouvelée. Enregistrez maintenant le nouveau fichier de clé (en haut de l\'écran).</string>
     <string name="sync_alert">Attention : un fichier inattendu a été supprimé du lab ; quelqu\'un détient peut-être l\'ancienne clé et un accès à votre compte.</string>
+
+    <!-- Âge des mots de passe (lot 16) -->
+    <string name="age_ancien">%1$d mot(s) de passe à changer : inchangé(s) depuis plus d\'un an.</string>
+    <string name="age_surveiller">%1$d à surveiller : inchangé(s) depuis plus d\'un mois.</string>
+    <string name="age_pourquoi">Une ancienne copie volée du coffre (appareil, clé USB, sauvegarde) peut être cassée plus tard et révéler les mots de passe tels qu\'ils étaient alors. Récent : moins d\'un mois. À surveiller : moins d\'un an. À changer : plus d\'un an. Cela ne mesure pas une fuite du site lui-même.</string>
+    <string name="age_fiche">Mot de passe du %1$s%2$s</string>
+    <string name="age_defaut">, date de création à défaut</string>
 </resources>

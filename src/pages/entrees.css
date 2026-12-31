@@ -17,3 +17,12 @@ input[type=search] { min-height: 44px; width: 100%; padding: 8px 10px; border-ra
 .field > .with-buttons { display: flex; gap: 6px; }
 .with-buttons input { flex: 1; min-width: 0; }
 .card.inset { margin: 0 0 12px; }
+
+/* Âge du mot de passe (lot 16) : pastille et texte, la couleur n'est jamais seule à porter le sens. */
+.age { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.age::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
+.age.recent { color: var(--ok); }
+.age.surveiller { color: var(--warn); }
+.age.ancien { color: var(--danger); }
+#age-summary details { margin-top: 6px; }
+#age-summary summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

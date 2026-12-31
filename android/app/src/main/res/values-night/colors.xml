@@ -8,4 +8,6 @@
     <color name="accent_text">#171512</color>
     <color name="warn_bg">#3A2F14</color>
     <color name="danger">#FF8A80</color>
+    <color name="ok">#7CC58F</color>
+    <color name="warn">#E6B450</color>
 </resources>

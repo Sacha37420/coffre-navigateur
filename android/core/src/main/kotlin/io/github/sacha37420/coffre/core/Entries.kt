@@ -45,12 +45,49 @@ object Entries {
         val c = clean(name, origins, username, password, notes)
         return JSONObject().put("id", UUID.randomUUID().toString()).put("type", "login").put("name", c.getString("name"))
             .put("origins", c.getJSONArray("origins")).put("username", c.getString("username")).put("password", c.getString("password"))
-            .put("notes", c.getString("notes")).put("created", t).put("updated", t).put("deleted", false)
+            .put("notes", c.getString("notes")).put("created", t).put("updated", t).put("password_changed", t).put("deleted", false)
     }
+
+    /** Date du dernier changement du mot de passe lui-même (docs/FORMAT.md §3), seulement s'il a changé. */
+    private fun stampPassword(before: JSONObject, after: JSONObject): JSONObject {
+        if (after.optString("password") != before.optString("password")) after.put("password_changed", after.getString("updated"))
+        return after
+    }
+
+    const val AGE_RECENT_DAYS = 30L
+    const val AGE_OLD_DAYS = 365L
+
+    /** Âge d'un mot de passe : niveau (« recent », « surveiller », « ancien »), date de référence, jours écoulés. */
+    class Age(val level: String, val since: String, val days: Long, val fallback: Boolean)
+
+    /**
+     * Même règle que `passwordAge` de src/lib/entries.js : moins de 30 jours récent, moins d'un an à surveiller, au-delà
+     * à changer ; sans `password_changed` (version antérieure), la date de création ; null sans mot de passe.
+     */
+    fun passwordAge(e: JSONObject, now: Long = System.currentTimeMillis()): Age? {
+        if (e.optBoolean("deleted") || e.optString("password").isEmpty()) return null
+        val fallback = e.optString("password_changed").isEmpty()
+        val since = if (fallback) e.optString("created") else e.getString("password_changed")
+        val t = try { Instant.parse(since).toEpochMilli() } catch (x: Exception) { return null }
+        val days = maxOf(0L, Math.floorDiv(now - t, 86_400_000L))
+        val exact = (now - t) / 86_400_000.0
+        val level = if (exact < AGE_RECENT_DAYS) "recent" else if (exact < AGE_OLD_DAYS) "surveiller" else "ancien"
+        return Age(level, since, days, fallback)
+    }
+
+    /** Durée lisible, comme `ageText` de l'extension. */
+    fun ageText(days: Long): String = when {
+        days < 1 -> "aujourd'hui"
+        days < 60 -> "il y a $days jour${if (days > 1) "s" else ""}"
+        days < 730 -> "il y a ${(days / 30.44).toInt()} mois"
+        else -> "il y a ${(days / 365.25).toInt()} ans"
+    }
+
+    val AGE_LABELS = mapOf("recent" to "récent", "surveiller" to "à surveiller", "ancien" to "à changer")
 
     fun withPassword(entry: JSONObject, password: String, now: Long = System.currentTimeMillis()): JSONObject {
         if (entry.optBoolean("deleted")) throw CoffreException("format", "Cette entrée a été supprimée.")
-        return JSONObject(entry.toString()).put("password", password.take(2000)).put("updated", nextStamp(entry.getString("updated"), now))
+        return stampPassword(entry, JSONObject(entry.toString()).put("password", password.take(2000)).put("updated", nextStamp(entry.getString("updated"), now)))
     }
 
     /** Modification complète (nom, sites, identifiant, mot de passe, notes) ; `updated` strictement croissant. */
@@ -58,9 +95,9 @@ object Entries {
              now: Long = System.currentTimeMillis()): JSONObject {
         if (entry.optBoolean("deleted")) throw CoffreException("format", "Cette entrée a été supprimée.")
         val c = clean(name, origins, username, password, notes)
-        return JSONObject(entry.toString()).put("name", c.getString("name")).put("origins", c.getJSONArray("origins"))
+        return stampPassword(entry, JSONObject(entry.toString()).put("name", c.getString("name")).put("origins", c.getJSONArray("origins"))
             .put("username", c.getString("username")).put("password", c.getString("password")).put("notes", c.getString("notes"))
-            .put("updated", nextStamp(entry.getString("updated"), now))
+            .put("updated", nextStamp(entry.getString("updated"), now)))
     }
 
     /** Suppression : pierre tombale, champs secrets vidés (docs/FORMAT.md §3). */

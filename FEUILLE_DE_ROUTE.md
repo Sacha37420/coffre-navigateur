@@ -298,6 +298,31 @@ modification hors ligne de B gardée ; rotation forcée : même phrase refusée,
 fichier de A avec la nouvelle phrase ; troisième profil : renouvellement mensuel automatique au déverrouillage).
 Non essayés : vrai lab, Edge réel.
 
+## Lot 16 — Âge des mots de passe (extension et Android)   ·   statut : livré
+**Objectif :** montrer, pour chaque mot de passe, depuis quand il n'a pas changé, face au risque d'une ancienne copie
+du coffre volée puis cassée (docs/FORMAT.md §8.6) : la rotation de la clé ne protège pas ce qui a déjà été lu.
+**Décision du propriétaire (2026-12-31) :** vert à moins d'un mois, orange à moins d'un an, rouge au-delà ; la rotation
+douce garde la même phrase (il faudrait revoler une copie à jour : protection jugée suffisante).
+**Tâches :**
+- [x] `docs/FORMAT.md` §3 : champ facultatif `password_changed` (date du dernier changement du mot de passe lui-même) ;
+  absent (entrée d'une version antérieure) ⇒ date de création, l'estimation la plus prudente
+- [x] Extension : pastille et durée dans la liste (« récent », « à surveiller », « à changer »), date dans la fiche,
+  nombre de mots de passe à changer en tête de liste, explication honnête (ce risque-là seulement, pas une fuite du site)
+- [x] Android : mêmes règles dans `android/core`, pastille dans la liste et la fiche
+**Tests à passer avant de clore le lot :**
+- [x] Tests unitaires (Node et JVM) : seuils, changement du seul mot de passe, autre champ modifié sans effet, entrée
+  ancienne sans le champ, pierre tombale sans âge
+- [x] Essai Chromium et tests d'écrans : pastilles et compte en tête de liste
+**Vérifié le :** 2026-12-31 — `npm test` 89/89 (dont `tests/age.test.mjs` 5/5 : seuils à 30 et 365 jours, seul un
+changement du mot de passe compte, même mot de passe retapé sans effet, entrée sans le champ ⇒ date de création, pas
+d'âge sans mot de passe ni pour une pierre tombale) ; `npm run essai` : création 25/25, synchronisation 18/18, entrées
+28/28 (pastilles « récent » ; entrée de 2 ans sans le champ et entrée de 3 mois ⇒ bandeau « 1 à changer, 1 à surveiller »,
+pastilles et durées, « date de création à défaut » dans la fiche, nouveau mot de passe ⇒ « récent »), préremplissage
+33/33, parité 19/19, rotation 29/29 ; Android : `:core:test` 66/66 (dont `AgeTest` 5/5), `:app:testDebugUnitTest` 23/23
+(dont l'âge : bandeau, pastilles, fiche), `assembleDebug`, `lintDebug` 0 erreur. Corrigés au passage : un test de rotation
+dépendait de l'heure du jour (coffre créé à l'heure réelle, horloge du test fixée), et un test de connexion Android
+cherchait « A1 » dans un texte en base64 (échec au hasard).
+
 ## Application Android (`android/`)
 
 Décision du propriétaire (2026-11-21) : une application Android complète, parce que Chrome pour

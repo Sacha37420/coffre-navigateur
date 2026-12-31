@@ -34,7 +34,7 @@ function device(server, keyFile, clock) {
 async function setup() {
   const clock = { t: Date.UTC(2026, 11, 31, 10) };
   const server = fakeStorage();
-  const { keyFile } = await createVault(P);
+  const { keyFile } = await createVault(P, { now: new Date(clock.t) }); // même horloge que les appareils
   const A = device(server, keyFile, clock);
   const B = device(server, keyFile, clock);
   await A.install();

@@ -1,6 +1,6 @@
 // « Mes mots de passe » : liste, recherche, fiche. Tout contenu d'entrée est affiché par textContent.
 import { CoffreError } from '../lib/crypto.js';
-import { editEntry, hostOf, newEntry, searchEntries, tombstone } from '../lib/entries.js';
+import { editEntry, hostOf, newEntry, searchEntries, tombstone, passwordAge, ageText, AGE_LABELS } from '../lib/entries.js';
 import { api, ask, entryStore, extensionVault } from '../lib/extension.js';
 import { generatePassword } from '../lib/generator.js';
 import { copySecret } from '../ui/clipboard.js';
@@ -56,7 +56,27 @@ async function load() {
   renderList();
 }
 
+function ageBadge(age) {
+  const el = document.createElement('span');
+  el.className = `age ${age.level}`;
+  el.textContent = `${AGE_LABELS[age.level]} · changé ${ageText(age.days)}`;
+  return el;
+}
+
+function renderAgeSummary() {
+  const ages = entries.map((e) => passwordAge(e)).filter(Boolean);
+  const old = ages.filter((a) => a.level === 'ancien').length;
+  const watch = ages.filter((a) => a.level === 'surveiller').length;
+  $('age-summary').hidden = !old && !watch;
+  $('age-summary').className = `alert ${old ? 'danger' : 'warn'}`;
+  $('age-summary-text').textContent = [
+    old ? `${old} mot(s) de passe à changer : inchangé(s) depuis plus d'un an.` : '',
+    watch ? `${watch} à surveiller : inchangé(s) depuis plus d'un mois.` : '',
+  ].filter(Boolean).join(' ');
+}
+
 function renderList() {
+  renderAgeSummary();
   const found = searchEntries(entries, $('q').value);
   const total = entries.filter((e) => !e.deleted).length;
   $('count').textContent = $('q').value ? `${found.length} sur ${total}` : `${total} entrée(s)`;
@@ -73,6 +93,8 @@ function renderList() {
     sub.className = 'sub';
     sub.textContent = [e.username, ...e.origins.map(hostOf)].filter(Boolean).join(' · ');
     b.append(name, sub);
+    const age = passwordAge(e);
+    if (age) b.append(ageBadge(age));
     b.addEventListener('click', () => select(e.id));
     li.append(b);
     return li;
@@ -88,6 +110,11 @@ function fill(e) {
   $('meta').textContent = e
     ? `Créée le ${new Date(e.created).toLocaleString('fr-FR')} · modifiée le ${new Date(e.updated).toLocaleString('fr-FR')}`
     : '';
+  const age = e && passwordAge(e);
+  if (age) {
+    $('meta').append(document.createElement('br'), ageBadge(age),
+      ` (mot de passe du ${new Date(age.since).toLocaleDateString('fr-FR')}${e.password_changed ? '' : ', date de création à défaut'})`);
+  }
 }
 
 function select(id) {

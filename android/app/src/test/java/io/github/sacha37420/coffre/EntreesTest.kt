@@ -168,4 +168,28 @@ class EntreesTest {
         val started = generateSequence { shadowOf(a).nextStartedActivity }.map { it.component!!.className }.toList()
         assertTrue(started.toString(), EntreesActivity::class.java.name in started)
     }
+
+    @Test fun `age des mots de passe - bandeau, pastilles, fiche`() {
+        val v = app.vault.key()!!
+        val vieux = Entries.newEntry("Vieux site", emptyList(), "", "ancien", now = System.currentTimeMillis() - 800L * 86_400_000)
+        vieux.remove("password_changed") // comme une entrée d'une version antérieure
+        app.entries.put(v, vieux)
+        app.entries.put(v, Entries.newEntry("Moyen site", emptyList(), "", "moyen", now = System.currentTimeMillis() - 95L * 86_400_000))
+        val a = Robolectric.buildActivity(EntreesActivity::class.java).setup().get()
+        val bandeau = a.findViewById<TextView>(R.id.e_age)
+        assertEquals(android.view.View.VISIBLE, bandeau.visibility)
+        assertTrue(bandeau.text.toString(), bandeau.text.contains("1 mot(s) de passe à changer") && bandeau.text.contains("1 à surveiller"))
+        val list = a.findViewById<ListView>(R.id.e_liste)
+        val rows = (0 until list.adapter.count).associate { i ->
+            val m = list.adapter.getItem(i) as Map<*, *>
+            m["titre"].toString() to m["sous"].toString()
+        }
+        assertTrue(rows["Vieux site"]!!.startsWith("● à changer · changé il y a 2 ans"))
+        assertTrue(rows["Moyen site"]!!.startsWith("● à surveiller · changé il y a 3 mois"))
+        assertTrue(rows["Banque Épargne"]!!.startsWith("● récent"))
+        val id = live().first { it.getString("name") == "Vieux site" }.getString("id")
+        val f = Robolectric.buildActivity(FicheActivity::class.java,
+            android.content.Intent(a, FicheActivity::class.java).putExtra(FicheActivity.EXTRA_ID, id)).setup().get()
+        assertTrue(f.findViewById<TextView>(R.id.f_meta).text.contains("date de création à défaut"))
+    }
 }

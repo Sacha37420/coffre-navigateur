@@ -33,6 +33,23 @@
         <button class="primary" id="new" type="button">Ajouter</button>
       </div>
       <p id="count" class="muted"></p>
+      <div id="age-summary" class="alert warn" hidden>
+        <p id="age-summary-text"></p>
+        <details>
+          <summary>Pourquoi l'âge d'un mot de passe compte</summary>
+          <p>La clé du coffre est renouvelée chaque mois. Mais une <strong>ancienne</strong> copie volée (un appareil, une
+            clé USB, une sauvegarde) peut être cassée plus tard, avec du temps : elle révèle les mots de passe tels qu'ils
+            étaient alors. Un mot de passe changé depuis n'apprend rien à personne.</p>
+          <ul>
+            <li><span class="age recent">récent</span> changé il y a moins d'un mois ;</li>
+            <li><span class="age surveiller">à surveiller</span> moins d'un an : une phrase de passe solide n'a très
+              probablement pas encore été cassée ;</li>
+            <li><span class="age ancien">à changer</span> plus d'un an : tout appareil volé depuis a pu le révéler.</li>
+          </ul>
+          <p>Cela ne mesure que ce risque-là : une fuite du site lui-même, ou un mot de passe tapé sur un faux site, ne
+            dépendent pas de son âge.</p>
+        </details>
+      </div>
       <ul id="list" class="entry-list"></ul>
     </section>
 

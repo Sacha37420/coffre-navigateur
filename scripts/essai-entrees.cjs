@@ -84,6 +84,8 @@ const saved = (page) => page.waitForFunction(() => document.querySelector('#stat
     await p.waitForFunction(() => document.querySelectorAll('#list li').length === 2);
     check('liste triée par nom', JSON.stringify(await listNames(p)) === '["Banque Épargne","Messagerie"]');
     check('contenu affiché comme texte, jamais interprété', (await p.$$('img')).length === 0);
+    check('âge : mots de passe neufs « récent », pas de bandeau',
+      (await p.$$eval('#list .age.recent', (els) => els.length)) === 2 && await p.locator('#age-summary').isHidden());
 
     await p.fill('#q', 'epargne');
     check('recherche sans accent', JSON.stringify(await listNames(p)) === '["Banque Épargne"]');
@@ -153,6 +155,30 @@ const saved = (page) => page.waitForFunction(() => document.querySelector('#stat
     check('verrouiller : fiche vidée et masquée', (await q.inputValue('#f-password')) === '' && await q.locator('#layout').isHidden());
 
     const errs = [...A.errors, ...B.errors];
+    // Âge des mots de passe : une entrée inchangée depuis 2 ans (sans le champ, comme une ancienne version), une de 3 mois.
+    await p.evaluate(async () => {
+      const { extensionVault, entryStore } = await import('/lib/extension.js');
+      const { newEntry } = await import('/lib/entries.js');
+      const { key, keyId } = await extensionVault().key();
+      const { password_changed, ...vieux } = newEntry({ name: 'Vieux site', password: 'ancien' }, Date.now() - 800 * 86_400_000);
+      await entryStore().put(key, keyId, vieux);
+      await entryStore().put(key, keyId, newEntry({ name: 'Moyen site', password: 'moyen' }, Date.now() - 95 * 86_400_000));
+    });
+    await p.reload();
+    await p.waitForSelector('#age-summary:not([hidden])');
+    const summary = await p.textContent('#age-summary-text');
+    check('âge : bandeau « 1 à changer, 1 à surveiller »', summary.includes('1 mot(s) de passe à changer') && summary.includes('1 à surveiller'), summary);
+    check('âge : pastilles et durées dans la liste',
+      (await p.textContent('#list button:has-text("Vieux site") .age')).startsWith('à changer · changé il y a 2 ans')
+      && (await p.textContent('#list button:has-text("Moyen site") .age')).startsWith('à surveiller · changé il y a 3 mois'));
+    await p.click('#list button:has-text("Vieux site")');
+    check('âge : la fiche dit que la date de création sert à défaut', (await p.textContent('#meta')).includes('date de création à défaut'));
+    await p.fill('#f-password', 'tout-neuf');
+    await p.click('#save');
+    await saved(p);
+    check('âge : changer le mot de passe le remet à « récent »',
+      (await p.textContent('#list button:has-text("Vieux site") .age')).startsWith('récent'));
+
     check('aucune erreur de console', errs.length === 0, errs.join(' | '));
     await Promise.all([A.ctx.close(), B.ctx.close()]);
   } finally {

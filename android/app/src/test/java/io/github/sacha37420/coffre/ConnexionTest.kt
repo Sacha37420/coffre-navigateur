@@ -127,7 +127,11 @@ class ConnexionTest {
         assertNotNull(fake.files[EntryStore.DESCRIPTOR_PATH])
         assertNotNull(fake.files[EntryStore.entryPath(vectors.getJSONObject("entry").getString("id"))])
         assertTrue("rien de clair sur le lab", fake.files.values.none { it.first.contains("Banque") || it.first.contains("client42") })
-        assertFalse("jetons chiffrés sur le disque", File(a.filesDir, "jetons.json").readText().contains("A1"))
+        // Jetons chiffrés sur le disque : seulement { key_id, iv, ct }, et aucune valeur de jeton en clair. (Chercher
+        // « A1 » dans le fichier échouait par hasard : un texte en base64 peut le contenir.)
+        val sealed = JSONObject(File(a.filesDir, "jetons.json").readText())
+        assertEquals(setOf("key_id", "iv", "ct"), sealed.keys().asSequence().toSet())
+        assertFalse(sealed.toString().contains("\"A1\"") || sealed.toString().contains("\"R1\""))
 
         // L'accueil affiche l'état connecté.
         main.pause().resume()

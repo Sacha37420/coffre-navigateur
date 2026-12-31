@@ -27,6 +27,8 @@
         <Button android:id="@+id/e_ajouter" style="@style/Coffre.Button.Primary" android:layout_width="wrap_content" android:text="@string/entrees_ajouter" />
     </LinearLayout>
 
+    <TextView android:id="@+id/e_age" style="@style/Coffre.Warning" android:layout_marginTop="8dp" android:visibility="gone" />
+
     <TextView android:id="@+id/e_vide" style="@style/Coffre.Muted" android:layout_marginTop="16dp" android:text="@string/entrees_vide" android:visibility="gone" />
 
     <ListView

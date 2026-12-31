@@ -31,7 +31,9 @@ function iso(now) {
 
 export function newEntry(fields, now = Date.now()) {
   const t = iso(now);
-  return { id: globalThis.crypto.randomUUID(), type: 'login', ...clean(fields), created: t, updated: t, deleted: false };
+  return {
+    id: globalThis.crypto.randomUUID(), type: 'login', ...clean(fields), created: t, updated: t, password_changed: t, deleted: false,
+  };
 }
 
 /** `updated` strictement croissant, même si l'horloge recule. */
@@ -42,8 +44,38 @@ function nextStamp(prev, now) {
 
 export function editEntry(entry, fields, now = Date.now()) {
   if (entry.deleted) throw new CoffreError('format', 'Cette entrée a été supprimée.');
-  return { ...entry, ...clean({ ...entry, ...fields }), updated: nextStamp(entry.updated, now) };
+  const next = { ...entry, ...clean({ ...entry, ...fields }), updated: nextStamp(entry.updated, now) };
+  // Date du dernier changement du mot de passe lui-même (docs/FORMAT.md §3), pas d'un autre champ.
+  if (next.password !== entry.password) next.password_changed = next.updated;
+  return next;
 }
+
+export const AGE_RECENT_DAYS = 30;
+export const AGE_OLD_DAYS = 365;
+
+/**
+ * Âge du mot de passe face au risque d'une ancienne copie du coffre volée puis cassée (docs/FORMAT.md §8.6) :
+ * « recent » (moins de 30 jours), « surveiller » (moins d'un an), « ancien » (un an ou plus) ; null sans mot de passe.
+ * Sans `password_changed` (entrée d'une version antérieure), la date de création : l'estimation la plus prudente.
+ */
+export function passwordAge(entry, now = Date.now()) {
+  if (entry.deleted || !entry.password) return null;
+  const since = entry.password_changed || entry.created;
+  const days = (now - Date.parse(since)) / 86_400_000;
+  if (!Number.isFinite(days)) return null;
+  const level = days < AGE_RECENT_DAYS ? 'recent' : days < AGE_OLD_DAYS ? 'surveiller' : 'ancien';
+  return { level, since, days: Math.max(0, Math.floor(days)) };
+}
+
+/** Durée lisible : « aujourd'hui », « il y a 12 jours », « il y a 3 mois », « il y a 2 ans ». */
+export function ageText(days) {
+  if (days < 1) return 'aujourd\'hui';
+  if (days < 60) return `il y a ${days} jour${days > 1 ? 's' : ''}`;
+  if (days < 730) return `il y a ${Math.floor(days / 30.44)} mois`;
+  return `il y a ${Math.floor(days / 365.25)} ans`;
+}
+
+export const AGE_LABELS = Object.freeze({ recent: 'récent', surveiller: 'à surveiller', ancien: 'à changer' });
 
 export function tombstone(entry, now = Date.now()) {
   return {
