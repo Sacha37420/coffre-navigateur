@@ -3,6 +3,7 @@ import { CoffreError } from '../lib/crypto.js';
 import { editEntry, hostOf, newEntry, searchEntries, tombstone, passwordAge, ageBadgeText } from '../lib/entries.js';
 import { api, ask, entryStore, extensionVault } from '../lib/extension.js';
 import { generatePassword } from '../lib/generator.js';
+import { LEVEL_LABELS, loadCommon, rateAll, REASONS } from '../lib/solidite.js';
 import { copySecret } from '../ui/clipboard.js';
 
 const vault = extensionVault();
@@ -11,6 +12,8 @@ const $ = (id) => document.getElementById(id);
 const HIDE_AFTER_MS = 30_000;
 
 let entries = [];        // en clair, en mémoire de la page seulement
+let ratings = new Map(); // solidité par id, recalculée ici (rien n'est gardé ni envoyé)
+let common = null;       // liste intégrée des mots de passe courants
 let selected = null;     // id, ou 'nouveau'
 let dirty = false;
 let hideTimer = null;
@@ -49,6 +52,12 @@ async function load() {
   }
   const { entries: all, unreadable } = await store.decryptAll(k.key, k.keyId);
   entries = all;
+  try {
+    common ??= await loadCommon(api.runtime.getURL('data/mots-de-passe-courants.txt'));
+    ratings = rateAll(entries, common);
+  } catch {
+    ratings = new Map();
+  }
   $('locked').hidden = true;
   $('layout').hidden = false;
   $('lock').hidden = false;
@@ -63,7 +72,23 @@ function ageBadge(age) {
   return el;
 }
 
+function strengthBadge(s) {
+  const el = document.createElement('span');
+  el.className = `force ${s.level}`;
+  el.textContent = `solidité : ${LEVEL_LABELS[s.level]}`
+    + (s.reasons.includes('reutilise') ? ' · réutilisé' : s.reasons.includes('semblable') ? ' · presque réutilisé' : '');
+  return el;
+}
+
 function renderAgeSummary() {
+  const rated = [...ratings.values()];
+  const weak = rated.filter((s) => s.level === 'tres_faible').length;
+  const reused = rated.filter((s) => s.reasons.includes('reutilise') || s.reasons.includes('semblable')).length;
+  $('strength-summary').hidden = !weak && !reused;
+  $('strength-summary-text').textContent = [
+    weak ? `${weak} mot(s) de passe très faible(s) : courants, proches d'un mot de passe courant, trop courts ou réutilisés. À remplacer d'abord.` : '',
+    reused ? `${reused} utilisé(s) (ou presque) pour plusieurs comptes : une seule fuite les ouvre tous.` : '',
+  ].filter(Boolean).join(' ');
   const ages = entries.map((e) => passwordAge(e)).filter(Boolean);
   const old = ages.filter((a) => a.level === 'ancien').length;
   const unknown = ages.filter((a) => a.level === 'inconnu').length;
@@ -96,7 +121,14 @@ function renderList() {
     sub.textContent = [e.username, ...e.origins.map(hostOf)].filter(Boolean).join(' · ');
     b.append(name, sub);
     const age = passwordAge(e);
-    if (age) b.append(ageBadge(age));
+    const s = ratings.get(e.id);
+    if (s || age) {
+      const line = document.createElement('span');
+      line.className = 'badges';
+      if (s) line.append(strengthBadge(s));
+      if (age) line.append(ageBadge(age));
+      b.append(line);
+    }
     b.addEventListener('click', () => select(e.id));
     li.append(b);
     return li;
@@ -117,6 +149,12 @@ function fill(e) {
     $('meta').append(document.createElement('br'), ageBadge(age), age.since
       ? ` (mot de passe du ${new Date(age.since).toLocaleDateString('fr-FR')})`
       : ' (enregistré avant la version 0.10.0 : on ne sait pas depuis quand il sert ; remplacez-le pour repartir d\'une date sûre)');
+  }
+  const s = e && ratings.get(e.id);
+  if (s) {
+    $('meta').append(document.createElement('br'), strengthBadge(s));
+    const why = s.reasons.map((r) => REASONS[r] + (r === 'reutilise' || r === 'semblable' ? ` (${(s.with || []).join(', ')})` : ''));
+    if (why.length) $('meta').append(` : ${why.join(' ; ')}.`);
   }
 }
 

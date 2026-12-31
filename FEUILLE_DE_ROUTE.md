@@ -327,6 +327,47 @@ cherchait « A1 » dans un texte en base64 (échec au hasard).
 de passe à remplacer en priorité. Vérifié : `npm test` 89/89, essai des entrées 28/28, `:core:test` 66/66,
 `:app:testDebugUnitTest` 23/23, `lintDebug` 0 erreur.
 
+## Lot 18 — Solidité des mots de passe (extension et Android)   ·   statut : en cours
+**Objectif :** caractériser la solidité de chaque mot de passe et repérer ceux qui sont courants, proches d'un mot de
+passe courant ou réutilisés, **sur l'appareil seulement** : aucun mot de passe ni rien qui en soit dérivé ne part.
+**Décisions du propriétaire (2026-12-31) :** ne rien envoyer (pas de service en ligne, même par début d'empreinte) ;
+récupérer seulement une liste. Liste intégrée à l'extension et à l'application (choix par défaut, faute de réponse :
+hors ligne, rien à régler sur le lab).
+**Tâches :**
+- [ ] `src/data/mots-de-passe-courants.txt` : 100 000 mots de passe courants (SecLists, licence MIT) + liste française ;
+  origine et empreinte dans `src/data/LISEZMOI.md`
+- [ ] Règle commune (JS et Kotlin, vecteurs croisés `tests/vecteurs/solidite.json`) : très faible (courant, proche d'un
+  courant après minuscules, substitutions 0→o, @→a…, chiffres et symboles ajoutés, une lettre de trop ; suite ou
+  répétition ; moins de 8 caractères ; chiffres seuls), faible, correct, fort (estimation de la diversité)
+- [ ] Mots de passe réutilisés (identiques ou de même base) entre entrées
+- [ ] Extension : pastille de solidité dans la liste, raisons dans la fiche, bandeau des priorités
+- [ ] Android : mêmes règles et affichage
+**Tests à passer avant de clore le lot :**
+- [ ] Tests unitaires (Node et JVM) : chaque raison, mots de passe du générateur « fort », réutilisation, vecteurs croisés
+- [ ] Essai Chromium et tests d'écrans : pastilles, raisons, bandeau ; aucune requête réseau pendant l'évaluation
+**Vérifié le :** —
+
+## Lot 17 — Assistant de changement de mot de passe (extension)   ·   statut : à faire
+**Objectif :** changer le mot de passe d'un site depuis l'extension, sur la page de changement du site, ouverte dans un
+onglet, lancé par un clic, sans jamais pouvoir perdre ni le nouveau ni l'ancien mot de passe.
+**Décisions du propriétaire (2026-12-31) :** réglages par site (page de changement, listes de XPath : ancien mot de passe,
+nouveau mot de passe, déclencheurs, éléments de validation) ; priorité absolue : aucun changement « foireux ».
+**Tâches :**
+- [ ] `docs/FORMAT.md` §3 : champs facultatifs `change` (réglages), `pending_*` (changement en cours ou à vérifier),
+  `previous_passwords` (anciens mots de passe gardés)
+- [ ] Déroulement : nouveau mot de passe enregistré « en cours » avant toute action ; origine exacte ; chaque XPath
+  désigne un seul élément visible du bon type ; relecture des champs (mot de passe tronqué ⇒ arrêt) ; un seul
+  déclenchement ; réussite ⇒ nouveau courant, ancien gardé ; erreur ⇒ ancien gardé ; doute ⇒ « à vérifier », les deux
+  gardés, choix de l'utilisateur
+- [ ] Mode « apprendre » : cliquer les champs et boutons sur la page du site pour enregistrer les XPath
+- [ ] Contraintes du site pour le générateur (longueur maximale, symboles)
+- [ ] Android : affiche un changement « à vérifier » (le changement lui-même reste dans l'extension)
+**Tests à passer avant de clore le lot :**
+- [ ] Tests unitaires : états du changement, conservation des mots de passe, contraintes du générateur
+- [ ] Essai Chromium contre de fausses pages : réussite, refus, mot de passe tronqué, page modifiée, aucune réponse,
+  autre site ; jamais de mot de passe perdu
+**Vérifié le :** —
+
 ## Application Android (`android/`)
 
 Décision du propriétaire (2026-11-21) : une application Android complète, parce que Chrome pour

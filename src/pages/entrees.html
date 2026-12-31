@@ -33,6 +33,22 @@
         <button class="primary" id="new" type="button">Ajouter</button>
       </div>
       <p id="count" class="muted"></p>
+      <div id="strength-summary" class="alert danger" hidden>
+        <p id="strength-summary-text"></p>
+        <details>
+          <summary>Comment la solidité est estimée</summary>
+          <p>Tout est calculé sur cet appareil, à partir d'une liste de 100 000 mots de passe courants intégrée à
+            l'extension : aucun mot de passe, ni rien qui en soit dérivé, n'est envoyé nulle part.</p>
+          <ul>
+            <li><span class="force tres_faible">très faible</span> dans la liste, ou très proche (majuscules, chiffres ou
+              symboles ajoutés, lettres remplacées comme @ pour a) ; suite ou répétition ; moins de 8 caractères ;
+              réutilisé pour un autre compte ;</li>
+            <li><span class="force faible">faible</span> moins de 12 caractères, ou peu de variété ;</li>
+            <li><span class="force correct">correct</span> et <span class="force fort">fort</span> selon la longueur et la
+              variété des caractères. Le générateur de l'extension donne des mots de passe forts.</li>
+          </ul>
+        </details>
+      </div>
       <div id="age-summary" class="alert warn" hidden>
         <p id="age-summary-text"></p>
         <details>

@@ -180,6 +180,33 @@ const saved = (page) => page.waitForFunction(() => document.querySelector('#stat
     check('âge : changer le mot de passe le remet à « récent »',
       (await p.textContent('#list button:has-text("Vieux site") .age')).startsWith('récent'));
 
+    // Solidité (lot 18) : un mot de passe courant, un réutilisé ; rien ne part sur le réseau pendant l'évaluation.
+    await p.evaluate(async () => {
+      const { extensionVault, entryStore } = await import('/lib/extension.js');
+      const { newEntry } = await import('/lib/entries.js');
+      const { key, keyId } = await extensionVault().key();
+      await entryStore().put(key, keyId, newEntry({ name: 'Courant', password: 'Soleil2024!' }));
+      await entryStore().put(key, keyId, newEntry({ name: 'Double A', password: 'Kz8#mQ2!vL7p-Fort' }));
+      await entryStore().put(key, keyId, newEntry({ name: 'Double B', password: 'Kz8#mQ2!vL7p-Fort' }));
+    });
+    const outside = [];
+    const watch = (r) => { if (!r.url().startsWith('chrome-extension://')) outside.push(r.url()); };
+    p.on('request', watch);
+    await p.reload();
+    await p.waitForSelector('#strength-summary:not([hidden])');
+    p.off('request', watch);
+    check('solidité : aucune requête hors de l\'extension pendant l\'évaluation', outside.length === 0, outside.join(' '));
+    const strong = await p.textContent('#strength-summary-text');
+    check('solidité : bandeau « très faibles » et « réutilisés »', /très faible/.test(strong) && /plusieurs comptes/.test(strong), strong);
+    check('solidité : pastilles dans la liste',
+      (await p.textContent('#list button:has-text("Courant") .force')) === 'solidité : très faible'
+      && (await p.textContent('#list button:has-text("Double A") .force')) === 'solidité : très faible · réutilisé'
+      && (await p.textContent('#list button:has-text("Banque Épargne") .force')) === 'solidité : fort');
+    await p.click('#list button:has-text("Courant")');
+    check('solidité : la fiche donne la raison', (await p.textContent('#meta')).includes('très proche d\u2019un mot de passe courant'));
+    await p.click('#list button:has-text("Double A")');
+    check('solidité : la fiche nomme l\'autre compte', (await p.textContent('#meta')).includes('(Double B)'));
+
     check('aucune erreur de console', errs.length === 0, errs.join(' | '));
     await Promise.all([A.ctx.close(), B.ctx.close()]);
   } finally {

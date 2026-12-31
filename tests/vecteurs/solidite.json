@@ -1,0 +1,356 @@
+{
+  "note": "Vecteurs croisés de solidité (lot 18), extension ↔ Android, avec src/data/mots-de-passe-courants.txt.",
+  "cases": [
+    {
+      "password": "123456",
+      "level": "tres_faible",
+      "reasons": [
+        "courant",
+        "suite",
+        "court",
+        "chiffres"
+      ],
+      "bits": 19.932
+    },
+    {
+      "password": "Password1!",
+      "level": "tres_faible",
+      "reasons": [
+        "proche"
+      ],
+      "bits": 65.699
+    },
+    {
+      "password": "Soleil2024!",
+      "level": "tres_faible",
+      "reasons": [
+        "proche"
+      ],
+      "bits": 72.268
+    },
+    {
+      "password": "P@ssw0rd",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 52.559
+    },
+    {
+      "password": "azerty",
+      "level": "tres_faible",
+      "reasons": [
+        "courant",
+        "suite",
+        "court"
+      ],
+      "bits": 28.203
+    },
+    {
+      "password": "AZERTY",
+      "level": "tres_faible",
+      "reasons": [
+        "courant",
+        "suite",
+        "court"
+      ],
+      "bits": 28.203
+    },
+    {
+      "password": "motdepasse",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 47.004
+    },
+    {
+      "password": "MotDePasse2025",
+      "level": "tres_faible",
+      "reasons": [
+        "proche"
+      ],
+      "bits": 83.359
+    },
+    {
+      "password": "dragons",
+      "level": "tres_faible",
+      "reasons": [
+        "courant",
+        "court"
+      ],
+      "bits": 32.903
+    },
+    {
+      "password": "abcdefgh",
+      "level": "tres_faible",
+      "reasons": [
+        "courant",
+        "suite"
+      ],
+      "bits": 37.604
+    },
+    {
+      "password": "zyxwvu",
+      "level": "tres_faible",
+      "reasons": [
+        "suite",
+        "court"
+      ],
+      "bits": 28.203
+    },
+    {
+      "password": "11111111",
+      "level": "tres_faible",
+      "reasons": [
+        "courant",
+        "suite",
+        "chiffres"
+      ],
+      "bits": 26.575
+    },
+    {
+      "password": "2024123199",
+      "level": "faible",
+      "reasons": [
+        "court12"
+      ],
+      "bits": 33.219
+    },
+    {
+      "password": "correcthorsebatterystaple",
+      "level": "fort",
+      "reasons": [],
+      "bits": 117.511
+    },
+    {
+      "password": "Tr0ub4dor&3",
+      "level": "faible",
+      "reasons": [
+        "court12"
+      ],
+      "bits": 72.268
+    },
+    {
+      "password": "monchatestgris",
+      "level": "correct",
+      "reasons": [],
+      "bits": 65.806
+    },
+    {
+      "password": "J3-v@is_au_marché",
+      "level": "fort",
+      "reasons": [],
+      "bits": 129.325
+    },
+    {
+      "password": "a=]]gV9V<HyJ{U7a>JV9",
+      "level": "fort",
+      "reasons": [],
+      "bits": 131.397
+    },
+    {
+      "password": "cheval agrafe batterie correcte",
+      "level": "fort",
+      "reasons": [],
+      "bits": 182.362
+    },
+    {
+      "password": "xK9#mQ2!vL7p",
+      "level": "fort",
+      "reasons": [],
+      "bits": 78.838
+    },
+    {
+      "password": "poiuytreza",
+      "level": "tres_faible",
+      "reasons": [
+        "suite"
+      ],
+      "bits": 47.004
+    },
+    {
+      "password": "Éléphant!",
+      "level": "faible",
+      "reasons": [
+        "court12"
+      ],
+      "bits": 65.816
+    },
+    {
+      "password": "1qaz2wsx",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 41.359
+    },
+    {
+      "password": "qwerty123",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 46.529
+    },
+    {
+      "password": "marseille13",
+      "level": "tres_faible",
+      "reasons": [
+        "proche"
+      ],
+      "bits": 56.869
+    },
+    {
+      "password": "Bonjour!!",
+      "level": "tres_faible",
+      "reasons": [
+        "proche"
+      ],
+      "bits": 57.685
+    },
+    {
+      "password": "iloveyou2",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 46.529
+    },
+    {
+      "password": "sUnShInE",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 45.604
+    },
+    {
+      "password": "l0v3ly",
+      "level": "tres_faible",
+      "reasons": [
+        "proche",
+        "court"
+      ],
+      "bits": 31.02
+    },
+    {
+      "password": "summer2019",
+      "level": "tres_faible",
+      "reasons": [
+        "proche"
+      ],
+      "bits": 51.699
+    },
+    {
+      "password": "Xy7",
+      "level": "tres_faible",
+      "reasons": [
+        "court"
+      ],
+      "bits": 17.863
+    },
+    {
+      "password": "ééééééé",
+      "level": "tres_faible",
+      "reasons": [
+        "suite",
+        "court"
+      ],
+      "bits": 46.507
+    },
+    {
+      "password": "👍👍👍👍👍👍👍👍👍👍👍👍",
+      "level": "tres_faible",
+      "reasons": [
+        "suite"
+      ],
+      "bits": 79.726
+    },
+    {
+      "password": "pa55word",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 41.359
+    },
+    {
+      "password": "passwordd",
+      "level": "tres_faible",
+      "reasons": [
+        "courant"
+      ],
+      "bits": 42.304
+    }
+  ],
+  "entries": [
+    {
+      "id": "a",
+      "name": "A",
+      "password": "Commun-Fort-9x!Q"
+    },
+    {
+      "id": "b",
+      "name": "B",
+      "password": "Commun-Fort-9x!Q"
+    },
+    {
+      "id": "c",
+      "name": "C",
+      "password": "Soleil-Pluie-42"
+    },
+    {
+      "id": "d",
+      "name": "D",
+      "password": "soleil-pluie-43"
+    },
+    {
+      "id": "e",
+      "name": "E",
+      "password": "Unique#Zz8Qw1Lm"
+    }
+  ],
+  "rated": {
+    "a": {
+      "level": "tres_faible",
+      "reasons": [
+        "reutilise"
+      ],
+      "with": [
+        "B"
+      ]
+    },
+    "b": {
+      "level": "tres_faible",
+      "reasons": [
+        "reutilise"
+      ],
+      "with": [
+        "A"
+      ]
+    },
+    "c": {
+      "level": "faible",
+      "reasons": [
+        "semblable"
+      ],
+      "with": [
+        "D"
+      ]
+    },
+    "d": {
+      "level": "faible",
+      "reasons": [
+        "semblable"
+      ],
+      "with": [
+        "C"
+      ]
+    },
+    "e": {
+      "level": "fort",
+      "reasons": []
+    }
+  }
+}
