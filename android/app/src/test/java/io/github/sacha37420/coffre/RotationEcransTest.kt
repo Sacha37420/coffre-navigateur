@@ -116,8 +116,9 @@ class RotationEcransTest {
         fun sync() = rot.sync(lab, "moi")!!
     }
 
+    // Plusieurs dérivations PBKDF2 (600 000 itérations) de suite : lent sur les machines de publication.
     private fun waitFor(cond: () -> Boolean) {
-        val end = System.currentTimeMillis() + 30_000
+        val end = System.currentTimeMillis() + 120_000
         while (System.currentTimeMillis() < end) {
             shadowOf(Looper.getMainLooper()).idle()
             if (cond()) return
