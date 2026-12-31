@@ -68,6 +68,14 @@ android {
     testOptions {
         // Robolectric (tests JVM des écrans) a besoin des ressources de l'application.
         unitTests.isIncludeAndroidResources = true
+        // Message complet d'un échec dans le journal (machines de publication : pas d'autre accès aux rapports).
+        unitTests.all {
+            it.testLogging {
+                events("failed")
+                exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                showStandardStreams = false
+            }
+        }
     }
     lint {
         abortOnError = true
