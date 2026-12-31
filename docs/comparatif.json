@@ -1,0 +1,1536 @@
+{
+ "groups": [
+  {
+   "name": "Chiffrement et conception",
+   "crit": [
+    [
+     "e2e",
+     "Chiffrement de bout en bout par défaut",
+     "e",
+     "Les données sont chiffrées sur votre appareil, avant de partir. Sans cela, l’éditeur, un employé ou un pirate du serveur lit tout."
+    ],
+    [
+     "second",
+     "Second secret hors serveur",
+     "e",
+     "Un secret que le serveur n’a jamais (fichier de clé, Secret Key). Si le serveur est volé, l’attaquant ne peut même pas tenter de deviner votre phrase : c’est ce qui a manqué aux clients de LastPass."
+    ],
+    [
+     "kdf",
+     "Dérivation de la clé",
+     "i",
+     "Ralentit chaque essai de phrase de passe. Argon2 résiste mieux aux cartes graphiques que PBKDF2. Compte surtout s’il n’y a pas de second secret."
+    ],
+    [
+     "algo",
+     "Algorithme de chiffrement",
+     "t",
+     "AES-256 et ChaCha20 sont sûrs : tous les produits sérieux les utilisent. Rarement le point faible."
+    ],
+    [
+     "meta",
+     "Métadonnées chiffrées",
+     "i",
+     "Noms, adresses des sites, identifiants. En clair, ils disent où vous avez des comptes, et aident à vous hameçonner (fuite LastPass)."
+    ],
+    [
+     "malicious",
+     "Résistance à un serveur malveillant",
+     "e",
+     "Si le serveur est piraté et ment (étude ETH Zurich, 2026), peut-il vous faire livrer vos mots de passe ? La récupération de compte et le partage étaient les points faibles."
+    ],
+    [
+     "rollback",
+     "Intégrité et retour en arrière",
+     "t",
+     "Le serveur peut-il servir une ancienne version du coffre, ou modifier un élément sans que vous le voyiez ?"
+    ]
+   ]
+  },
+  {
+   "name": "Accès au compte et usage",
+   "crit": [
+    [
+     "mfa",
+     "Double authentification du compte",
+     "i",
+     "Protège l’accès au compte et aux données chiffrées. Ne protège pas un coffre déjà volé."
+    ],
+    [
+     "lock",
+     "Verrouillage automatique",
+     "i",
+     "Referme le coffre après inactivité : protège un appareil laissé ouvert ou volé allumé."
+    ],
+    [
+     "bio",
+     "Déverrouillage biométrique",
+     "t",
+     "Confort ; permet une phrase plus longue sans la taper sans cesse."
+    ],
+    [
+     "passkeys",
+     "Clés d’accès (passkeys)",
+     "i",
+     "Remplacent le mot de passe par une clé liée au site : rien à voler, rien à taper sur un faux site. La meilleure défense contre l’hameçonnage."
+    ],
+    [
+     "autofill",
+     "Préremplissage prudent",
+     "i",
+     "Proposer le mot de passe seulement sur le bon site (origine exacte), au clic : évite de le remplir sur un faux site ou dans un cadre caché."
+    ],
+    [
+     "health",
+     "Santé des mots de passe",
+     "t",
+     "Signale les mots de passe faibles, réutilisés ou anciens : ceux qu’il faut changer d’abord."
+    ],
+    [
+     "breach",
+     "Alerte de fuite",
+     "t",
+     "Prévient quand un site où vous avez un compte, ou votre adresse, apparaît dans une fuite connue."
+    ],
+    [
+     "change",
+     "Changement de mot de passe assisté",
+     "t",
+     "Changer le mot de passe sur le site depuis le gestionnaire, sans risque de perdre le nouveau : utile pour remplacer vite les mots de passe faibles, anciens ou ayant fuité."
+    ]
+   ]
+  },
+  {
+   "name": "Preuves et confiance",
+   "crit": [
+    [
+     "open",
+     "Code ouvert",
+     "i",
+     "Chacun peut relire le code : les erreurs ont plus de chances d’être vues. Ne remplace pas un audit."
+    ],
+    [
+     "audit",
+     "Audits indépendants réguliers et publiés",
+     "e",
+     "Une entreprise spécialisée cherche les failles, et publie le rapport. C’est la preuve que la conception tient dans le code réel."
+    ],
+    [
+     "cert",
+     "Certification",
+     "t",
+     "Évaluation officielle (ANSSI CSPN en France) d’une version précise. Rare pour un gestionnaire grand public."
+    ],
+    [
+     "bounty",
+     "Chasse aux failles",
+     "i",
+     "Des chercheurs sont payés pour signaler une faille au lieu de l’exploiter."
+    ],
+    [
+     "white",
+     "Fonctionnement publié",
+     "i",
+     "Un document qui dit comment le chiffrement est fait : sans lui, impossible de juger."
+    ],
+    [
+     "incidents",
+     "Incidents connus",
+     "e",
+     "L’histoire réelle : une fuite de coffres, et comment elle a été gérée, en dit long. Un produit trop récent n’a pas d’histoire."
+    ]
+   ]
+  },
+  {
+   "name": "Clés, données et dépendance",
+   "crit": [
+    [
+     "rotation",
+     "Rotation de la clé",
+     "t",
+     "Changer la clé qui chiffre tout : une copie volée de l’ancienne se périme, et on peut couper l’accès après une fuite."
+    ],
+    [
+     "host",
+     "Où sont les données",
+     "i",
+     "Chez l’éditeur, chez vous, ou nulle part (fichier local). Change qui peut voler le coffre chiffré."
+    ],
+    [
+     "selfhost",
+     "Auto-hébergement",
+     "t",
+     "Garder le serveur chez soi : plus de contrôle, mais sa sécurité devient la vôtre."
+    ],
+    [
+     "export",
+     "Export et départ",
+     "i",
+     "Pouvoir partir avec ses données : sans export, vous dépendez de l’outil. Un export en clair doit rester exceptionnel."
+    ],
+    [
+     "recovery",
+     "Phrase oubliée ou perdue",
+     "i",
+     "Toute récupération est un passage de plus pour un attaquant ; aucune, et une perte est définitive. Un choix à connaître."
+    ],
+    [
+     "offline",
+     "Copie hors ligne",
+     "t",
+     "Une copie qui ne dépend d’aucun serveur : votre dernier recours."
+    ],
+    [
+     "platforms",
+     "Plateformes",
+     "t",
+     "Où il fonctionne : un outil absent d’un appareil pousse à recopier des mots de passe ailleurs."
+    ]
+   ]
+  }
+ ],
+ "apps": [
+  {
+   "n": "Coffre du lab",
+   "s": "votre extension et votre application",
+   "ours": true,
+   "v": {
+    "e2e": [
+     "y",
+     "Oui, toujours"
+    ],
+    "second": [
+     "y",
+     "Oui : fichier de clé sur USB, jamais envoyé"
+    ],
+    "kdf": [
+     "m",
+     "PBKDF2-SHA256, 600 000 itérations"
+    ],
+    "algo": [
+     "y",
+     "AES-256-GCM, données associées"
+    ],
+    "meta": [
+     "m",
+     "Oui (noms, sites, identifiants) ; le serveur voit le nombre, la taille et les dates"
+    ],
+    "malicious": [
+     "m",
+     "Conçu contre (descripteur scellé, retour en arrière refusé, ni récupération ni partage) ; jamais testé par un tiers"
+    ],
+    "rollback": [
+     "y",
+     "Oui : sceau et génération du descripteur"
+    ],
+    "mfa": [
+     "m",
+     "Par le compte du lab (Keycloak)"
+    ],
+    "lock": [
+     "y",
+     "Oui, délai réglable"
+    ],
+    "bio": [
+     "m",
+     "Android seulement"
+    ],
+    "passkeys": [
+     "n",
+     "Non"
+    ],
+    "autofill": [
+     "y",
+     "Origine exacte, au clic, cadre de l’extension"
+    ],
+    "health": [
+     "y",
+     "Solidité (liste intégrée, hors ligne), réutilisation, âge du mot de passe"
+    ],
+    "breach": [
+     "m",
+     "Liste hors ligne de 100 000 mots de passe courants ; pas d’alerte de fuite de compte"
+    ],
+    "open": [
+     "y",
+     "Oui, dans votre dépôt"
+    ],
+    "audit": [
+     "n",
+     "Aucun"
+    ],
+    "cert": [
+     "n",
+     "Aucune"
+    ],
+    "bounty": [
+     "n",
+     "Aucune"
+    ],
+    "white": [
+     "y",
+     "docs/FORMAT.md"
+    ],
+    "incidents": [
+     "m",
+     "Aucun, mais pas encore utilisé en vrai"
+    ],
+    "rotation": [
+     "y",
+     "Chaque mois (7 jours de transition), et forcée après une fuite"
+    ],
+    "host": [
+     "y",
+     "Votre lab (storage)"
+    ],
+    "selfhost": [
+     "y",
+     "Oui"
+    ],
+    "export": [
+     "m",
+     "Fichier de clé et format publiés ; pas d’export en clair"
+    ],
+    "recovery": [
+     "n",
+     "Aucune récupération"
+    ],
+    "offline": [
+     "m",
+     "Fichier de clé sur USB ; entrées sur le lab"
+    ],
+    "platforms": [
+     "m",
+     "Chrome, Edge, Firefox, Android"
+    ],
+    "change": [
+     "y",
+     "Assisté (extension) : nouveau enregistré avant, contrôles, rien de perdu en cas de doute"
+    ]
+   }
+  },
+  {
+   "n": "1Password",
+   "s": "AgileBits, cloud",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui"
+    ],
+    "second": [
+     "y",
+     "Oui : Secret Key de 128 bits"
+    ],
+    "kdf": [
+     "m",
+     "PBKDF2-SHA256, 650 000 itérations"
+    ],
+    "algo": [
+     "y",
+     "AES-256-GCM"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "y",
+     "2 scénarios, le meilleur des 4 testés"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Oui"
+    ],
+    "lock": [
+     "y",
+     "Oui"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "u",
+     "Non relevé"
+    ],
+    "health": [
+     "y",
+     "Watchtower"
+    ],
+    "breach": [
+     "y",
+     "Oui"
+    ],
+    "open": [
+     "n",
+     "Non"
+    ],
+    "audit": [
+     "m",
+     "Oui, mais les sources divergent sur les rapports récents"
+    ],
+    "cert": [
+     "m",
+     "SOC 2 Type 2 (organisation)"
+    ],
+    "bounty": [
+     "y",
+     "Oui (HackerOne)"
+    ],
+    "white": [
+     "y",
+     "Livre blanc de sécurité"
+    ],
+    "incidents": [
+     "y",
+     "Aucune fuite de coffres connue"
+    ],
+    "rotation": [
+     "u",
+     "Non relevé"
+    ],
+    "host": [
+     "m",
+     "Leur cloud"
+    ],
+    "selfhost": [
+     "n",
+     "Non"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "m",
+     "Kit de secours, organisateur de la famille"
+    ],
+    "offline": [
+     "u",
+     "Non relevé"
+    ],
+    "platforms": [
+     "y",
+     "Toutes"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "Bitwarden",
+   "s": "cloud ou serveur officiel",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui"
+    ],
+    "second": [
+     "n",
+     "Non : mot de passe maître seul"
+    ],
+    "kdf": [
+     "y",
+     "PBKDF2 600 000 minimum, ou Argon2id"
+    ],
+    "algo": [
+     "y",
+     "AES-256-CBC + HMAC"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "n",
+     "12 scénarios, la plupart corrigés"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Oui"
+    ],
+    "lock": [
+     "y",
+     "Oui"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "m",
+     "Domaine par défaut, réglable"
+    ],
+    "health": [
+     "m",
+     "Rapports (payant)"
+    ],
+    "breach": [
+     "m",
+     "Rapports (payant)"
+    ],
+    "open": [
+     "y",
+     "Oui"
+    ],
+    "audit": [
+     "y",
+     "Chaque année (Cure53 et autres)"
+    ],
+    "cert": [
+     "u",
+     "Non relevé"
+    ],
+    "bounty": [
+     "y",
+     "Oui (HackerOne)"
+    ],
+    "white": [
+     "y",
+     "Livre blanc de sécurité"
+    ],
+    "incidents": [
+     "y",
+     "Aucune fuite de coffres connue"
+    ],
+    "rotation": [
+     "m",
+     "À la main, déconnecte les autres sessions"
+    ],
+    "host": [
+     "y",
+     "Leur cloud, ou chez vous"
+    ],
+    "selfhost": [
+     "y",
+     "Oui"
+    ],
+    "export": [
+     "y",
+     "Oui, dont chiffré"
+    ],
+    "recovery": [
+     "m",
+     "Accès d’urgence (payant)"
+    ],
+    "offline": [
+     "m",
+     "Export"
+    ],
+    "platforms": [
+     "y",
+     "Toutes"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "Vaultwarden",
+   "s": "serveur libre compatible Bitwarden",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui (clients Bitwarden)"
+    ],
+    "second": [
+     "n",
+     "Non"
+    ],
+    "kdf": [
+     "y",
+     "Comme Bitwarden"
+    ],
+    "algo": [
+     "y",
+     "Comme Bitwarden"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "u",
+     "Non testé"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Oui"
+    ],
+    "lock": [
+     "y",
+     "Clients Bitwarden"
+    ],
+    "bio": [
+     "y",
+     "Clients Bitwarden"
+    ],
+    "passkeys": [
+     "y",
+     "Clients Bitwarden"
+    ],
+    "autofill": [
+     "m",
+     "Comme Bitwarden"
+    ],
+    "health": [
+     "m",
+     "Selon les clients"
+    ],
+    "breach": [
+     "u",
+     "Non relevé"
+    ],
+    "open": [
+     "y",
+     "Oui"
+    ],
+    "audit": [
+     "m",
+     "BSI (CAOS) sur la v1.30.3 : deux failles graves, corrigées"
+    ],
+    "cert": [
+     "n",
+     "Aucune"
+    ],
+    "bounty": [
+     "u",
+     "Non relevé"
+    ],
+    "white": [
+     "m",
+     "Celui de Bitwarden"
+    ],
+    "incidents": [
+     "m",
+     "Failles publiées et corrigées"
+    ],
+    "rotation": [
+     "m",
+     "Comme Bitwarden"
+    ],
+    "host": [
+     "y",
+     "Chez vous seulement"
+    ],
+    "selfhost": [
+     "y",
+     "Oui"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "n",
+     "Non"
+    ],
+    "offline": [
+     "m",
+     "Export"
+    ],
+    "platforms": [
+     "y",
+     "Celles de Bitwarden"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "KeePassXC",
+   "s": "fichier local (KeePassDX sur Android)",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui (fichier chiffré)"
+    ],
+    "second": [
+     "y",
+     "Facultatif : fichier de clé, YubiKey"
+    ],
+    "kdf": [
+     "y",
+     "Argon2"
+    ],
+    "algo": [
+     "y",
+     "AES-256 ou ChaCha20"
+    ],
+    "meta": [
+     "y",
+     "Tout le fichier est chiffré"
+    ],
+    "malicious": [
+     "y",
+     "Sans objet : pas de serveur"
+    ],
+    "rollback": [
+     "m",
+     "Selon votre façon de synchroniser"
+    ],
+    "mfa": [
+     "m",
+     "Sans objet ; YubiKey possible"
+    ],
+    "lock": [
+     "y",
+     "Oui"
+    ],
+    "bio": [
+     "m",
+     "Selon le système"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "m",
+     "Par l’extension KeePassXC-Browser"
+    ],
+    "health": [
+     "y",
+     "Rapport de santé"
+    ],
+    "breach": [
+     "m",
+     "Vérification des fuites connues"
+    ],
+    "open": [
+     "y",
+     "Oui"
+    ],
+    "audit": [
+     "m",
+     "Revue indépendante en 2023 (bénévole)"
+    ],
+    "cert": [
+     "y",
+     "Visa ANSSI CSPN (nov. 2025, v2.7.9, Windows 10)"
+    ],
+    "bounty": [
+     "u",
+     "Non relevé"
+    ],
+    "white": [
+     "y",
+     "Format KDBX documenté"
+    ],
+    "incidents": [
+     "m",
+     "Failles de gravité faible à moyenne corrigées"
+    ],
+    "rotation": [
+     "n",
+     "Non"
+    ],
+    "host": [
+     "y",
+     "Chez vous, aucun serveur"
+    ],
+    "selfhost": [
+     "m",
+     "Sans objet"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "n",
+     "Aucune récupération"
+    ],
+    "offline": [
+     "y",
+     "Oui, c’est le principe"
+    ],
+    "platforms": [
+     "m",
+     "Ordinateurs ; Android par KeePassDX"
+    ],
+    "change": [
+     "n",
+     "Non"
+    ]
+   }
+  },
+  {
+   "n": "Proton Pass",
+   "s": "Proton, cloud en Suisse",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui"
+    ],
+    "second": [
+     "n",
+     "Non : mot de passe du compte Proton"
+    ],
+    "kdf": [
+     "u",
+     "Non relevé"
+    ],
+    "algo": [
+     "u",
+     "Non relevé"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "u",
+     "Non testé"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Oui"
+    ],
+    "lock": [
+     "y",
+     "Oui"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "u",
+     "Non relevé"
+    ],
+    "health": [
+     "y",
+     "Pass Monitor"
+    ],
+    "breach": [
+     "y",
+     "Oui"
+    ],
+    "open": [
+     "y",
+     "Oui"
+    ],
+    "audit": [
+     "y",
+     "Cure53 (2023), Recurity Labs (2026, aucune faille grave)"
+    ],
+    "cert": [
+     "u",
+     "Non relevé"
+    ],
+    "bounty": [
+     "y",
+     "Oui"
+    ],
+    "white": [
+     "u",
+     "Non relevé"
+    ],
+    "incidents": [
+     "m",
+     "Failles corrigées en 2024"
+    ],
+    "rotation": [
+     "u",
+     "Non relevé"
+    ],
+    "host": [
+     "m",
+     "Leur cloud"
+    ],
+    "selfhost": [
+     "n",
+     "Non"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "m",
+     "Récupération du compte Proton"
+    ],
+    "offline": [
+     "u",
+     "Non relevé"
+    ],
+    "platforms": [
+     "y",
+     "Toutes"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "Dashlane",
+   "s": "cloud",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui"
+    ],
+    "second": [
+     "n",
+     "Non : mot de passe maître"
+    ],
+    "kdf": [
+     "y",
+     "Argon2 (PBKDF2 pour les anciens comptes)"
+    ],
+    "algo": [
+     "y",
+     "AES-256-CBC + HMAC"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "m",
+     "6 scénarios"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Oui"
+    ],
+    "lock": [
+     "y",
+     "Oui"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "u",
+     "Non relevé"
+    ],
+    "health": [
+     "y",
+     "Santé des mots de passe"
+    ],
+    "breach": [
+     "y",
+     "Oui"
+    ],
+    "open": [
+     "n",
+     "Non"
+    ],
+    "audit": [
+     "m",
+     "Peu de rapports publics"
+    ],
+    "cert": [
+     "m",
+     "SOC 2, ISO 27001 annoncés (organisation)"
+    ],
+    "bounty": [
+     "y",
+     "Oui"
+    ],
+    "white": [
+     "y",
+     "Livre blanc"
+    ],
+    "incidents": [
+     "y",
+     "Aucune fuite de coffres connue"
+    ],
+    "rotation": [
+     "u",
+     "Non relevé"
+    ],
+    "host": [
+     "m",
+     "Leur cloud"
+    ],
+    "selfhost": [
+     "n",
+     "Non"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "m",
+     "Par appareil ou administrateur"
+    ],
+    "offline": [
+     "u",
+     "Non relevé"
+    ],
+    "platforms": [
+     "y",
+     "Toutes"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "Mots de passe Apple",
+   "s": "trousseau iCloud",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui, par défaut"
+    ],
+    "second": [
+     "m",
+     "Lié à vos appareils et à leur code"
+    ],
+    "kdf": [
+     "u",
+     "Non publié"
+    ],
+    "algo": [
+     "u",
+     "Non relevé"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "u",
+     "Non testé"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Compte Apple"
+    ],
+    "lock": [
+     "m",
+     "Verrouillage de l’appareil"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "u",
+     "Non relevé"
+    ],
+    "health": [
+     "y",
+     "Recommandations de sécurité"
+    ],
+    "breach": [
+     "y",
+     "Oui"
+    ],
+    "open": [
+     "n",
+     "Non"
+    ],
+    "audit": [
+     "n",
+     "Aucun audit public du coffre"
+    ],
+    "cert": [
+     "u",
+     "Non relevé"
+    ],
+    "bounty": [
+     "y",
+     "Apple Security Bounty"
+    ],
+    "white": [
+     "y",
+     "Guide de sécurité des plateformes"
+    ],
+    "incidents": [
+     "y",
+     "Aucune fuite de coffres connue"
+    ],
+    "rotation": [
+     "u",
+     "Non relevé"
+    ],
+    "host": [
+     "m",
+     "iCloud"
+    ],
+    "selfhost": [
+     "n",
+     "Non"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "y",
+     "Par vos appareils, ou Apple"
+    ],
+    "offline": [
+     "n",
+     "Non"
+    ],
+    "platforms": [
+     "m",
+     "Apple ; Windows par iCloud"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "Gestionnaire Google",
+   "s": "Chrome et Android",
+   "v": {
+    "e2e": [
+     "m",
+     "Seulement avec le chiffrement sur l’appareil"
+    ],
+    "second": [
+     "m",
+     "Une fois ce chiffrement activé"
+    ],
+    "kdf": [
+     "u",
+     "Non publié"
+    ],
+    "algo": [
+     "u",
+     "Non relevé"
+    ],
+    "meta": [
+     "u",
+     "Non relevé"
+    ],
+    "malicious": [
+     "u",
+     "Non testé"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Compte Google"
+    ],
+    "lock": [
+     "m",
+     "Verrouillage de l’appareil"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "y",
+     "Oui"
+    ],
+    "autofill": [
+     "u",
+     "Non relevé"
+    ],
+    "health": [
+     "y",
+     "Check-up des mots de passe"
+    ],
+    "breach": [
+     "y",
+     "Oui"
+    ],
+    "open": [
+     "n",
+     "Non"
+    ],
+    "audit": [
+     "n",
+     "Aucun audit public du coffre"
+    ],
+    "cert": [
+     "u",
+     "Non relevé"
+    ],
+    "bounty": [
+     "y",
+     "Google VRP"
+    ],
+    "white": [
+     "u",
+     "Non relevé"
+    ],
+    "incidents": [
+     "y",
+     "Aucune fuite de coffres connue"
+    ],
+    "rotation": [
+     "u",
+     "Non relevé"
+    ],
+    "host": [
+     "m",
+     "Compte Google"
+    ],
+    "selfhost": [
+     "n",
+     "Non"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "y",
+     "Par le compte Google"
+    ],
+    "offline": [
+     "n",
+     "Non"
+    ],
+    "platforms": [
+     "m",
+     "Chrome et Android"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  },
+  {
+   "n": "LastPass",
+   "s": "cloud — à éviter",
+   "v": {
+    "e2e": [
+     "y",
+     "Oui"
+    ],
+    "second": [
+     "n",
+     "Non : mot de passe maître seul"
+    ],
+    "kdf": [
+     "m",
+     "PBKDF2 600 000, imposé après la fuite"
+    ],
+    "algo": [
+     "u",
+     "Non relevé"
+    ],
+    "meta": [
+     "n",
+     "Adresses des sites en clair lors de la fuite de 2022"
+    ],
+    "malicious": [
+     "n",
+     "7 scénarios"
+    ],
+    "rollback": [
+     "u",
+     "Non relevé"
+    ],
+    "mfa": [
+     "y",
+     "Oui"
+    ],
+    "lock": [
+     "y",
+     "Oui"
+    ],
+    "bio": [
+     "y",
+     "Oui"
+    ],
+    "passkeys": [
+     "u",
+     "Non relevé"
+    ],
+    "autofill": [
+     "u",
+     "Non relevé"
+    ],
+    "health": [
+     "y",
+     "Tableau de sécurité"
+    ],
+    "breach": [
+     "u",
+     "Non relevé"
+    ],
+    "open": [
+     "n",
+     "Non"
+    ],
+    "audit": [
+     "u",
+     "Non relevé"
+    ],
+    "cert": [
+     "u",
+     "Non relevé"
+    ],
+    "bounty": [
+     "y",
+     "Oui"
+    ],
+    "white": [
+     "u",
+     "Non relevé"
+    ],
+    "incidents": [
+     "n",
+     "Coffres de plus de 25 millions d’utilisateurs volés en 2022 ; environ 35 M$ de cryptomonnaies volés depuis"
+    ],
+    "rotation": [
+     "u",
+     "Non relevé"
+    ],
+    "host": [
+     "m",
+     "Leur cloud"
+    ],
+    "selfhost": [
+     "n",
+     "Non"
+    ],
+    "export": [
+     "y",
+     "Oui"
+    ],
+    "recovery": [
+     "m",
+     "Par appareil"
+    ],
+    "offline": [
+     "u",
+     "Non relevé"
+    ],
+    "platforms": [
+     "y",
+     "Toutes"
+    ],
+    "change": [
+     "u",
+     "Non relevé"
+    ]
+   }
+  }
+ ],
+ "prices": [
+  [
+   "Coffre du lab",
+   0,
+   "0 $",
+   "votre serveur",
+   true
+  ],
+  [
+   "KeePassXC",
+   0,
+   "0 $",
+   "gratuit"
+  ],
+  [
+   "Vaultwarden",
+   0,
+   "0 $",
+   "votre serveur"
+  ],
+  [
+   "Mots de passe Apple",
+   0,
+   "0 $",
+   "gratuit"
+  ],
+  [
+   "Gestionnaire Google",
+   0,
+   "0 $",
+   "gratuit"
+  ],
+  [
+   "Bitwarden",
+   19.8,
+   "19,80 $",
+   "familles 47,88 $ (6) ; gratuit possible"
+  ],
+  [
+   "Proton Pass",
+   35.88,
+   "35,88 $",
+   "familles 59,88 $ (6) ; gratuit possible"
+  ],
+  [
+   "LastPass",
+   36,
+   "environ 36 $",
+   "familles 48 $ (6)"
+  ],
+  [
+   "1Password",
+   47.88,
+   "47,88 $",
+   "familles 71,88 $ (5) ; pas de gratuit"
+  ],
+  [
+   "Dashlane",
+   59.88,
+   "environ 60 $",
+   "familles environ 90 $ (10) ; pas de gratuit"
+  ]
+ ],
+ "src": [
+  [
+   "Étude ETH Zurich, serveur malveillant (février 2026)",
+   "https://ethz.ch/en/news-and-events/eth-news/news/2026/02/password-managers-less-secure-than-promised.html"
+  ],
+  [
+   "The Hacker News : 25 attaques de récupération de mots de passe",
+   "https://thehackernews.com/2026/02/study-uncovers-25-password-recovery.html"
+  ],
+  [
+   "SecurityWeek : coffres vulnérables à un serveur malveillant",
+   "https://www.securityweek.com/password-managers-vulnerable-to-vault-compromise-under-malicious-server/"
+  ],
+  [
+   "Livre blanc de sécurité de 1Password (2SKD, PBKDF2 650 000)",
+   "https://agilebits.github.io/security-design/1Password_Security_Design.pdf"
+  ],
+  [
+   "1Password : historique du livre blanc",
+   "https://agilebits.github.io/security-design/changelog.html"
+  ],
+  [
+   "Prix 1Password 2026",
+   "https://www.usecarly.com/blog/1password-pricing/"
+  ],
+  [
+   "Prix 1Password 2026 (hausse de mars 2026)",
+   "https://tools8020.com/tools/1password/pricing/"
+  ],
+  [
+   "Livre blanc de sécurité de Bitwarden",
+   "https://bitwarden.com/help/bitwarden-security-white-paper/"
+  ],
+  [
+   "Bitwarden : rotation de la clé de chiffrement",
+   "https://bitwarden.com/help/account-encryption-key/"
+  ],
+  [
+   "Prix Bitwarden 2026",
+   "https://safepasswordgenerator.net/blog/bitwarden-pricing-2026/"
+  ],
+  [
+   "Vaultwarden : audits",
+   "https://raw.githubusercontent.com/wiki/dani-garcia/vaultwarden/Audits.md"
+  ],
+  [
+   "heise : failles signalées par le BSI dans Vaultwarden",
+   "https://heise.de/-9982432"
+  ],
+  [
+   "KeePassXC : visa ANSSI CSPN et revue de 2023",
+   "https://europeanpurpose.com/compare/keepass-vs-keepassxc"
+  ],
+  [
+   "KeePassXC sur Wikipédia",
+   "https://en.wikipedia.org/wiki/KeePassXC"
+  ],
+  [
+   "Proton Pass : prix 2026",
+   "https://cyberpresso.com/blog/proton-pass-pricing"
+  ],
+  [
+   "Proton Pass : audits Cure53 et Recurity Labs",
+   "https://oreaxe.com/tools/proton-pass-review/"
+  ],
+  [
+   "Proton Pass sur Wikipédia",
+   "https://en.wikipedia.org/wiki/Proton_Pass"
+  ],
+  [
+   "Dashlane : sécurité et prix 2026",
+   "https://www.panicvault.org/password-managers/is-dashlane-safe/"
+  ],
+  [
+   "Apple : sécurité des données iCloud",
+   "https://support.apple.com/en-us/102651"
+  ],
+  [
+   "Mots de passe Apple et Gestionnaire Google",
+   "https://pandromeda.com/security/google-password-manager-vs-apple-passwords-which-should-you-use"
+  ],
+  [
+   "TechCrunch : coffres LastPass volés (2022)",
+   "https://techcrunch.com/2022/12/22/lastpass-customer-password-vaults-stolen/"
+  ],
+  [
+   "TechRadar : vols de cryptomonnaies après la fuite LastPass",
+   "https://www.techradar.com/pro/security/historic-lastpass-breach-enabling-cryptocurrency-theft-investigation-reveals"
+  ],
+  [
+   "LastPass : avis et prix 2026",
+   "https://www.panicvault.org/password-managers/lastpass-review/"
+  ]
+ ],
+ "meta": {
+  "date": "2026-12-31",
+  "note": "Recherche du 31 décembre 2026. Les cases du Coffre du lab viennent de son code et de docs/FORMAT.md ; les autres, des sources ci-dessous (souvent des sites de comparaison, parfois en désaccord) : vérifiez chez l’éditeur."
+ }
+}
