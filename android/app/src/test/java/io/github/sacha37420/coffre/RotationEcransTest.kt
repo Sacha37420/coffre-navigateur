@@ -117,14 +117,16 @@ class RotationEcransTest {
     }
 
     // Plusieurs dérivations PBKDF2 (600 000 itérations) de suite : lent sur les machines de publication.
+    private var waitN = 0
     private fun waitFor(cond: () -> Boolean) {
-        val end = System.currentTimeMillis() + 120_000
+        val n = ++waitN // numéro de l'attente, pour savoir laquelle n'a pas abouti
+        val end = System.currentTimeMillis() + 180_000
         while (System.currentTimeMillis() < end) {
             shadowOf(Looper.getMainLooper()).idle()
             if (cond()) return
             Thread.sleep(50)
         }
-        throw AssertionError("délai dépassé")
+        throw AssertionError("délai dépassé (attente n° $n)")
     }
 
     private fun <T : View> Activity.v(id: Int): T = findViewById(id)
