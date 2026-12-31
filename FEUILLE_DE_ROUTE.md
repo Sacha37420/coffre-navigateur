@@ -255,7 +255,7 @@ fausse refusée, même `key_id`, autre emballage, fichier local inchangé, votre
 phrase l'ouvre et reçoit les entrées du lab). Défaut de test corrigé : `waitForFunction` avec une fonction async
 n'attendait rien. Non essayés : Edge réel, le vrai lab (en attente de l'origine de l'extension dans Keycloak).
 
-## Lot 14 — Rotation de la clé du coffre (format v2, extension)   ·   statut : en cours
+## Lot 14 — Rotation de la clé du coffre (format v2, extension)   ·   statut : livré
 **Objectif :** renouveler la clé du coffre. Rotation **douce** : les appareils en retard récupèrent la nouvelle clé
 pendant une période de transition, sans qu'elle soit jamais lisible par le serveur. Rotation **forcée** (fuite) :
 aucun passage par le serveur, chaque appareil réimporte le nouveau fichier de clé depuis une clé USB.
@@ -266,29 +266,37 @@ nouvelle clé s'il est dans la période de transition, sinon refuse la synchroni
 réimporter le fichier de clé depuis un appareil à jour. **Rythme : une rotation par mois, une semaine de
 transition** (automatique au premier déverrouillage d'un appareil connecté, 30 jours après la précédente).
 **Tâches :**
-- [ ] `docs/FORMAT.md` : descripteur v2 (génération, mode, clé précédente chiffrée par la nouvelle, sceau),
+- [x] `docs/FORMAT.md` : descripteur v2 (génération, mode, clé précédente chiffrée par la nouvelle, sceau),
   fichier de passage `coffre/v1/passage.json` (nouvelle clé chiffrée par l'ancienne, échéance), état local
   (`lignee`, `descripteur`, `rotation_en_cours`, `rotation_recue`) ; le fichier de clé et les enveloppes restent v1
-- [ ] Chiffrement : création d'une rotation, sceau du descripteur, ouverture du passage et de la clé précédente
-- [ ] Synchronisation : descripteur scellé vérifié ; génération jamais en recul (ancienne version servie refusée) ;
+- [x] Chiffrement : création d'une rotation, sceau du descripteur, ouverture du passage et de la clé précédente
+- [x] Synchronisation : descripteur scellé vérifié ; génération jamais en recul (ancienne version servie refusée) ;
   entrées restées sous la clé précédente relues puis rechiffrées et renvoyées ; passage supprimé à échéance ;
   passage inattendu (rotation forcée, ou vers une autre clé) supprimé et signalé ; appareil en retard : aucune écriture
-- [ ] Rotation depuis la page du coffre : synchronisation complète d'abord, phrase confirmée ; douce (même phrase,
+- [x] Rotation depuis la page du coffre : synchronisation complète d'abord, phrase confirmée ; douce (même phrase,
   période de 7 jours) ou forcée (nouvelle phrase obligatoire, liste des gestes après une fuite : fermer les
   sessions du lab, changer les mots de passe des sites) ; reprise automatique si elle est interrompue ;
   enregistrement du nouveau fichier de clé imposé ; rotation douce mensuelle automatique au déverrouillage
-- [ ] Appareil en retard : avertissement clair ; dans la période, nouvelle clé récupérée avec la phrase (au
+- [x] Appareil en retard : avertissement clair ; dans la période, nouvelle clé récupérée avec la phrase (au
   déverrouillage ou par un bouton), modifications locales rechiffrées ; hors période ou rotation forcée,
   synchronisation refusée et import du nouveau fichier depuis un appareil à jour, modifications locales gardées
-- [ ] Jetons du lab rescellés sous la nouvelle clé ; index des sites refait
-- [ ] Vecteurs croisés v2 (`tests/vecteurs/v2.json`) lus par l'extension et par Android
+- [x] Jetons du lab rescellés sous la nouvelle clé ; index des sites refait
+- [x] Vecteurs croisés v2 (`tests/vecteurs/v2.json`) lus par l'extension et par Android
 **Tests à passer avant de clore le lot :**
-- [ ] Tests unitaires : rotation douce A→B, B en retard récupère la clé dans la période, après échéance refuse ;
+- [x] Tests unitaires : rotation douce A→B, B en retard récupère la clé dans la période, après échéance refuse ;
   rotation forcée : B refuse, n'écrit rien, import du nouveau fichier ⇒ modifications locales gardées ; rotation
   interrompue reprise ; descripteur altéré, ancien descripteur servi, passage vers une autre clé ⇒ refus ou alerte ;
   entrées restées sous l'ancienne clé rechiffrées ; jamais deux clés sur le serveur
-- [ ] Essai Chromium : deux profils, rotation douce puis forcée contre le faux lab
-**Vérifié le :** —
+- [x] Essai Chromium : deux profils, rotation douce puis forcée contre le faux lab
+**Vérifié le :** 2026-12-31 — `npm test` 84/84 (dont 11 de rotation : douce, appareil en retard qui récupère la
+clé et n'écrit rien, période échue ⇒ réimport, forcée ⇒ nouvelle phrase exigée et aucun passage, faux passage supprimé et
+signalé, descripteur altéré ou ancien descripteur servi ⇒ refus sans écriture, rotation interrompue reprise, jamais deux
+clés, deux rotations de suite, rythme mensuel et transition de 7 jours, vecteur v2 vérifié et altérations refusées) ;
+`npm run essai` : création 25/25, synchronisation 18/18, entrées 23/23, préremplissage 33/33, parité 19/19, rotation 29/29
+(deux profils : rotation douce depuis la page, B en retard averti puis nouvelle clé récupérée au déverrouillage,
+modification hors ligne de B gardée ; rotation forcée : même phrase refusée, aucun passage, B refuse et réimporte le
+fichier de A avec la nouvelle phrase ; troisième profil : renouvellement mensuel automatique au déverrouillage).
+Non essayés : vrai lab, Edge réel.
 
 ## Application Android (`android/`)
 
@@ -460,14 +468,20 @@ de Chrome, guide ouvert une fois après l'import, déverrouillage pour enregistr
 - [x] `assembleRelease` + `lintRelease` avec une clé jetable : APK signée, version 0.5.0 / 500, non débogable
 - [ ] Installation réelle depuis le lien du README, puis mise à jour par-dessus
 
-## Lot 15 — Android : rotation de la clé, export du fichier de clé   ·   statut : à faire
+## Lot 15 — Android : rotation de la clé, export du fichier de clé   ·   statut : livré
 **Objectif :** même comportement que l'extension (lot 14), à l'identique du format v2 ; l'application sait
 enregistrer une copie de son fichier de clé, pour réimporter la clé sur un appareil en retard.
 **Tâches :**
-- [ ] `android/core` : descripteur v2, passage, sceau, détection du retard, rechiffrement, à l'identique du JS
-- [ ] Écrans : renouveler la clé (douce, forcée), appareil en retard (récupérer ou réimporter), enregistrer une
+- [x] `android/core` : descripteur v2, passage, sceau, détection du retard, rechiffrement, à l'identique du JS
+- [x] Écrans : renouveler la clé (douce, forcée), appareil en retard (récupérer ou réimporter), enregistrer une
   copie du fichier de clé (sélecteur de fichiers du système, aucune permission)
 **Tests à passer avant de clore le lot :**
-- [ ] Tests JVM : mêmes cas que le lot 14 ; vecteurs v2 vérifiés dans les deux sens
-- [ ] Tests d'écrans (Robolectric) : rotation, appareil en retard, export
-**Vérifié le :** —
+- [x] Tests JVM : mêmes cas que le lot 14 ; vecteurs v2 vérifiés dans les deux sens
+- [x] Tests d'écrans (Robolectric) : rotation, appareil en retard, export
+**Vérifié le :** 2026-12-31 — `./gradlew :core:test` 61/61 (dont `RotationTest` 12/12 : mêmes cas que l'extension,
+reprise après un arrêt entre l'état et le fichier de clé, vecteur v2 de l'extension ouvert par Kotlin, rotation produite par
+Kotlin vérifiée par `scripts/verifier-rotation.mjs`) ; `:app:testDebugUnitTest` 22/22 (dont `RotationEcransTest` 2/2 :
+appareil en retard ⇒ récupération par la phrase, session du lab gardée ; copie du fichier de clé par le sélecteur du système ;
+rotation forcée ailleurs ⇒ réimport, ancienne phrase refusée ; renouvellement depuis l'écran ; renouvellement mensuel au
+déverrouillage) ; `assembleDebug` ; `lintDebug` 0 erreur ; aucun paquet `androidx` dans l'APK (`apkanalyzer`). Non essayé :
+sur un téléphone réel.

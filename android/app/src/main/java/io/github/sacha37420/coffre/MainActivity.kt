@@ -367,6 +367,7 @@ class MainActivity : Activity() {
                         val s = coffre.syncBlocking()
                         if (s == null || !s.ok) throw CoffreException("connexion_requise", s?.text ?: getString(R.string.rotate_offline))
                         coffre.changeKey { rotation.start(mode, old, if (mode == "forcee") n1 else null) }
+                        runOnUiThread { Toast.makeText(this, R.string.rotate_done, Toast.LENGTH_LONG).show() }
                     }) { msg.show(message(it)) }
                 }
                 .setNegativeButton(R.string.cancel, null).show()
