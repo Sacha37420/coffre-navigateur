@@ -145,6 +145,18 @@ class LabSession(
         }
     }
 
+    /** Avant un changement de clé du coffre : met les jetons en mémoire (lisibles par l'ancienne clé). */
+    @Synchronized
+    fun holdForRekey() {
+        if (tokens == null) tokens = unseal()
+    }
+
+    /** Après un changement de clé du coffre : rescelle les jetons sous la nouvelle clé. */
+    @Synchronized
+    fun reseal() {
+        tokens?.let { seal(it) }
+    }
+
     /** Coffre verrouillé : le jeton en mémoire est oublié (sa copie chiffrée reste, illisible sans la clé). */
     @Synchronized
     fun forgetMemory() {

@@ -7,8 +7,13 @@ Gestionnaire de mots de passe pour Chrome, Edge et Firefox, branché sur le lab 
 - la **clé de chiffrement** est dans un fichier (`.coffre-cle`) que **vous gardez sur une clé USB** et
   que vous chargez vous-même dans chaque navigateur. Elle ne passe jamais par Internet.
 
+- la clé est **renouvelée chaque mois** (au premier déverrouillage d'un appareil connecté) ; vos autres
+  appareils ont **7 jours** pour récupérer la nouvelle, chiffrée par l'ancienne. Après une fuite, un
+  renouvellement **forcé** impose de réimporter le fichier par clé USB sur chaque appareil (`docs/FORMAT.md` §8).
+
 > ⚠ Perdre toutes les copies du fichier de clé, ou sa phrase de passe, c'est perdre tous les
-> mots de passe, sans recours possible. Gardez **deux** copies sur **deux** clés USB.
+> mots de passe, sans recours possible. Gardez **deux** copies sur **deux** clés USB, et **refaites-les
+> après chaque renouvellement mensuel** : une copie qui a plus de 7 jours de retard n'ouvre plus le coffre.
 > N'envoyez jamais ce fichier par email, messagerie ou service en ligne.
 
 Mode d'emploi pour l'utilisateur : `src/pages/guide.html` (aussi ouvert depuis l'extension).

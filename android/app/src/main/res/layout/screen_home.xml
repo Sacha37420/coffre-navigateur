@@ -20,6 +20,30 @@
 
         <TextView android:id="@+id/home_state" style="@style/Coffre.Muted" android:layout_marginTop="4dp" />
 
+        <!-- Appareil plus à jour (docs/FORMAT.md §8.3) -->
+        <LinearLayout android:id="@+id/late_box" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
+            <TextView style="@style/Coffre.Subtitle" android:text="@string/late_title" />
+            <TextView android:id="@+id/late_text" style="@style/Coffre.Warning" android:layout_marginTop="8dp" />
+            <TextView android:id="@+id/late_how" style="@style/Coffre.Body" android:layout_marginTop="8dp" />
+            <Button android:id="@+id/late_choose" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/late_choose" />
+            <TextView android:id="@+id/late_file" style="@style/Coffre.Muted" />
+            <EditText android:id="@+id/late_pass" style="@style/Coffre.Field" android:layout_marginTop="8dp"
+                android:hint="@string/late_pass" android:importantForAutofill="no" android:inputType="textPassword" />
+            <Button android:id="@+id/late_go" style="@style/Coffre.Button.Primary" android:layout_marginTop="8dp" />
+            <ProgressBar android:id="@+id/late_busy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <TextView android:id="@+id/late_msg" style="@style/Coffre.Error" android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Nouvelle clé : enregistrer le nouveau fichier -->
+        <LinearLayout android:id="@+id/backup_box" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:layout_marginTop="16dp" android:visibility="gone">
+            <TextView style="@style/Coffre.Subtitle" android:text="@string/backup_title" />
+            <TextView style="@style/Coffre.Warning" android:layout_marginTop="8dp" android:text="@string/backup_text" />
+            <Button android:id="@+id/backup_save" style="@style/Coffre.Button.Primary" android:layout_marginTop="8dp" android:text="@string/export_button" />
+            <Button android:id="@+id/backup_done" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/backup_done" />
+        </LinearLayout>
+
         <Button android:id="@+id/home_entrees" style="@style/Coffre.Button.Primary" android:layout_marginTop="12dp" />
         <Button android:id="@+id/home_lock" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/lock" />
 
@@ -129,6 +153,34 @@
         <Button android:id="@+id/lab_sync" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/lab_sync" />
         <Button android:id="@+id/lab_logout" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/lab_logout" />
         <TextView android:id="@+id/lab_sync_state" style="@style/Coffre.Muted" android:layout_marginTop="8dp" />
+
+        <TextView style="@style/Coffre.Subtitle" android:layout_marginTop="32dp" android:text="@string/export_title" />
+        <TextView style="@style/Coffre.Muted" android:layout_marginTop="4dp" android:text="@string/export_text" />
+        <Button android:id="@+id/export" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/export_button" />
+
+        <LinearLayout android:id="@+id/rotate_box" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical">
+            <TextView style="@style/Coffre.Subtitle" android:layout_marginTop="32dp" android:text="@string/rotate_title" />
+            <TextView style="@style/Coffre.Muted" android:layout_marginTop="4dp" android:text="@string/rotate_text" />
+            <RadioGroup android:id="@+id/rotate_mode" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="8dp">
+                <RadioButton android:id="@+id/rotate_douce" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:checked="true" android:minHeight="48dp" android:text="@string/rotate_douce" android:textColor="@color/text" />
+                <RadioButton android:id="@+id/rotate_forcee" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:minHeight="48dp" android:text="@string/rotate_forcee" android:textColor="@color/text" />
+            </RadioGroup>
+            <TextView android:id="@+id/rotate_leak" style="@style/Coffre.Warning" android:layout_marginTop="8dp"
+                android:text="@string/rotate_leak" android:visibility="gone" />
+            <EditText android:id="@+id/rotate_old" style="@style/Coffre.Field" android:layout_marginTop="8dp"
+                android:hint="@string/rotate_old" android:importantForAutofill="no" android:inputType="textPassword" />
+            <EditText android:id="@+id/rotate_new1" style="@style/Coffre.Field" android:hint="@string/rotate_new1"
+                android:importantForAutofill="no" android:inputType="textPassword" android:visibility="gone" />
+            <EditText android:id="@+id/rotate_new2" style="@style/Coffre.Field" android:hint="@string/rotate_new2"
+                android:importantForAutofill="no" android:inputType="textPassword" android:visibility="gone" />
+            <Button android:id="@+id/rotate_go" style="@style/Coffre.Button" android:layout_marginTop="8dp" android:text="@string/rotate_go" />
+            <ProgressBar android:id="@+id/rotate_busy" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" />
+            <TextView android:id="@+id/rotate_msg" style="@style/Coffre.Body" android:visibility="gone" />
+        </LinearLayout>
 
         <TextView style="@style/Coffre.Subtitle" android:layout_marginTop="32dp" android:text="@string/settings_title" />
 

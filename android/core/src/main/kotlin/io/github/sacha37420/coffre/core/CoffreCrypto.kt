@@ -6,6 +6,8 @@ import java.security.GeneralSecurityException
 import java.security.SecureRandom
 import java.text.Normalizer
 import java.time.Instant
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import javax.crypto.Cipher
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
@@ -24,6 +26,10 @@ object CoffreCrypto {
     const val MIN_ITERATIONS = 600_000
     const val MAX_ITERATIONS = 10_000_000
     const val MIN_PASSPHRASE = 12
+    const val PASSAGE_FORMAT = "coffre-navigateur/passage"
+    const val PREVIOUS_FORMAT = "coffre-navigateur/precedente"
+    const val ROTATION_DAYS = 7L
+    val ROTATION_MODES = listOf("douce", "forcee")
 
     private val random = SecureRandom()
     private val UUID_RE = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
@@ -197,4 +203,174 @@ object CoffreCrypto {
     /** Descripteur public déposé à côté des entrées (docs/FORMAT.md §4). */
     fun vaultDescriptor(keyFile: JSONObject): JSONObject = JSONObject().put("format", VAULT_FORMAT)
         .put("version", VERSION).put("key_id", keyFile.getString("key_id")).put("created", keyFile.optString("created"))
+
+    // ---------- Rotation de la clé (docs/FORMAT.md §8), à l'identique de src/lib/crypto.js ----------
+
+    private val ISO_RE = Regex("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$")
+    private val B64U_RE = Regex("^[A-Za-z0-9_-]+$")
+    private val ISO_MS = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
+
+    /** Date au format de `Date.toISOString()` de l'extension (millisecondes, toujours trois chiffres). */
+    fun iso(t: Instant): String = ISO_MS.format(t)
+
+    private fun isoField(o: JSONObject, name: String): String {
+        val v = o.opt(name)
+        if (v !is String || !ISO_RE.matches(v)) throw CoffreException("format", "Champ « $name » invalide.")
+        return v
+    }
+
+    private fun idField(o: JSONObject, name: String): String {
+        bytesField(o, name, 16)
+        val v = o.getString(name)
+        if (!B64U_RE.matches(v)) throw CoffreException("format", "Champ « $name » invalide.")
+        return v
+    }
+
+    private fun intField(o: JSONObject, name: String, min: Int, max: Int): Int {
+        val v = o.opt(name)
+        if (v !is Int || v < min || v > max) throw CoffreException("format", "Champ « $name » invalide.")
+        return v
+    }
+
+    private fun sealAad(d: JSONObject): ByteArray {
+        val p = d.getJSONObject("previous")
+        return utf8(listOf(VAULT_FORMAT, "2", d.getString("key_id"), d.getString("created"), d.getInt("generation").toString(),
+            d.getString("rotated"), d.getString("mode"), p.getString("key_id"), p.getString("iv"), p.getString("wrapped")).joinToString("|"))
+    }
+
+    private fun previousAad(keyId: String, prevId: String, generation: Int) = utf8("$PREVIOUS_FORMAT|2|$keyId|$prevId|$generation")
+    private fun passageAad(p: JSONObject) = utf8("$PASSAGE_FORMAT|1|${p.getString("from")}|${p.getString("to")}|${p.getInt("generation")}|${p.getString("expires")}")
+
+    private fun descriptorError() = CoffreException("serveur", "Le descripteur du coffre sur le lab est illisible ou altéré.")
+    private fun passageError() = CoffreException("serveur", "Le fichier de passage du lab est illisible ou altéré.")
+
+    /** Génération d'un descripteur (0 pour un descripteur v1). */
+    fun generation(d: JSONObject): Int = if (d.optInt("version") == 2) d.getInt("generation") else 0
+
+    /** Lit un descripteur du serveur (§4 ou §8.1) ; erreur fixe s'il n'est pas conforme. */
+    fun parseDescriptor(text: String): JSONObject {
+        val d = try { JSONObject(text) } catch (e: JSONException) { null }
+        if (d == null || d.optString("format") != VAULT_FORMAT) {
+            throw CoffreException("serveur", "Le dossier coffre/ du lab contient un fichier inattendu.")
+        }
+        try {
+            when (d.opt("version")) {
+                1 -> { idField(d, "key_id"); return d }
+                2 -> {}
+                else -> throw CoffreException("format", "Version de format non prise en charge.")
+            }
+            idField(d, "key_id"); isoField(d, "created"); isoField(d, "rotated")
+            intField(d, "generation", 1, 1_000_000)
+            if (d.optString("mode") !in ROTATION_MODES) throw CoffreException("format", "Champ « mode » invalide.")
+            val p = d.optJSONObject("previous") ?: throw CoffreException("format", "x")
+            idField(p, "key_id"); bytesField(p, "iv", 12); bytesField(p, "wrapped", 48)
+            val s = d.optJSONObject("seal") ?: throw CoffreException("format", "x")
+            bytesField(s, "iv", 12); bytesField(s, "tag", 16)
+            if (p.getString("key_id") == d.getString("key_id")) throw CoffreException("format", "x")
+            return d
+        } catch (e: CoffreException) {
+            throw descriptorError()
+        } catch (e: JSONException) {
+            throw descriptorError()
+        }
+    }
+
+    /** Le sceau du descripteur v2 se vérifie-t-il avec cette clé ? (v1 : rien à vérifier.) */
+    fun verifyDescriptor(key: SecretKey, d: JSONObject) {
+        if (d.optInt("version") != 2) return
+        val s = d.getJSONObject("seal")
+        try {
+            gcm(Cipher.DECRYPT_MODE, key, Base64Url.decode(s.getString("iv")), sealAad(d), Base64Url.decode(s.getString("tag")))
+        } catch (e: GeneralSecurityException) {
+            throw descriptorError()
+        }
+    }
+
+    /** Clé précédente d'un descripteur v2, ouverte par la clé en service. */
+    fun openPrevious(key: SecretKey, d: JSONObject): VaultKey {
+        val p = d.getJSONObject("previous")
+        val raw = try {
+            gcm(Cipher.DECRYPT_MODE, key, Base64Url.decode(p.getString("iv")),
+                previousAad(d.getString("key_id"), p.getString("key_id"), d.getInt("generation")), Base64Url.decode(p.getString("wrapped")))
+        } catch (e: GeneralSecurityException) {
+            throw descriptorError()
+        }
+        try { return VaultKey(p.getString("key_id"), importVaultKey(raw.copyOf())) } finally { raw.fill(0) }
+    }
+
+    /** Lit un passage (§8.2) ; erreur fixe s'il n'est pas conforme. */
+    fun parsePassage(text: String): JSONObject {
+        try {
+            val p = JSONObject(text)
+            if (p.optString("format") != PASSAGE_FORMAT || p.opt("version") != 1) throw passageError()
+            idField(p, "from"); idField(p, "to"); isoField(p, "created"); isoField(p, "expires")
+            intField(p, "generation", 1, Int.MAX_VALUE)
+            bytesField(p, "iv", 12); bytesField(p, "wrapped", 48)
+            return p
+        } catch (e: CoffreException) {
+            throw passageError()
+        } catch (e: JSONException) {
+            throw passageError()
+        }
+    }
+
+    fun passageOpen(p: JSONObject, now: Instant): Boolean = now.isBefore(Instant.parse(p.getString("expires")))
+
+    /** Ouvre un passage avec la clé précédente : rend la nouvelle clé **brute** (l'appelant l'efface). */
+    fun openPassage(old: VaultKey, p: JSONObject, now: Instant): ByteArray {
+        if (p.getString("from") != old.keyId) throw CoffreException("rotation_forcee", "Le passage ne part pas de la clé de cet appareil.")
+        if (!passageOpen(p, now)) throw CoffreException("rotation_forcee", "La période de transition est terminée.")
+        return try {
+            gcm(Cipher.DECRYPT_MODE, old.key, Base64Url.decode(p.getString("iv")), passageAad(p), Base64Url.decode(p.getString("wrapped")))
+        } catch (e: GeneralSecurityException) {
+            throw passageError()
+        }
+    }
+
+    /** Fichier de clé v1 pour une clé brute donnée (rotation, récupération). */
+    fun keyFileFor(raw: ByteArray, keyId: String, passphrase: String, created: String, iterations: Int = MIN_ITERATIONS): JSONObject {
+        checkPassphrase(passphrase)
+        val kf = JSONObject().put("format", KEY_FORMAT).put("version", VERSION).put("key_id", keyId).put("created", created)
+        wrap(raw, keyId, passphrase, iterations, kf)
+        return kf
+    }
+
+    /** Rotation préparée (§8.4, étape 2). `raw` ne sert qu'à ouvrir la session : l'appelant l'efface. */
+    class Rotation(val keyFile: JSONObject, val vault: VaultKey, val raw: ByteArray, val descriptor: JSONObject, val passage: JSONObject?)
+
+    fun createRotation(oldRaw: ByteArray, oldKeyId: String, generation: Int, mode: String, passphrase: String,
+                       now: Instant = Instant.now(), days: Long = ROTATION_DAYS): Rotation {
+        if (mode !in ROTATION_MODES) throw CoffreException("format", "Mode de rotation inconnu.")
+        if (generation < 0) throw CoffreException("format", "Génération invalide.")
+        checkPassphrase(passphrase)
+        val raw = random(32)
+        try {
+            val keyId = Base64Url.encode(random(16))
+            val key = importVaultKey(raw.copyOf())
+            val created = iso(now)
+            val keyFile = keyFileFor(raw, keyId, passphrase, created)
+            val next = generation + 1
+            val piv = random(12)
+            val wrapped = gcm(Cipher.ENCRYPT_MODE, key, piv, previousAad(keyId, oldKeyId, next), oldRaw)
+            val d = JSONObject().put("format", VAULT_FORMAT).put("version", 2).put("key_id", keyId).put("created", created)
+                .put("generation", next).put("rotated", created).put("mode", mode)
+                .put("previous", JSONObject().put("key_id", oldKeyId).put("iv", Base64Url.encode(piv)).put("wrapped", Base64Url.encode(wrapped)))
+            val siv = random(12)
+            val tag = gcm(Cipher.ENCRYPT_MODE, key, siv, sealAad(d), ByteArray(0))
+            d.put("seal", JSONObject().put("iv", Base64Url.encode(siv)).put("tag", Base64Url.encode(tag)))
+            var passage: JSONObject? = null
+            if (mode == "douce") {
+                val p = JSONObject().put("format", PASSAGE_FORMAT).put("version", 1).put("from", oldKeyId).put("to", keyId)
+                    .put("generation", next).put("created", created).put("expires", iso(now.plusSeconds(days * 86_400)))
+                val iv = random(12)
+                p.put("iv", Base64Url.encode(iv))
+                p.put("wrapped", Base64Url.encode(gcm(Cipher.ENCRYPT_MODE, importVaultKey(oldRaw.copyOf()), iv, passageAad(p), raw)))
+                passage = p
+            }
+            return Rotation(keyFile, VaultKey(keyId, key), raw, d, passage)
+        } catch (e: Exception) {
+            raw.fill(0)
+            throw e
+        }
+    }
 }

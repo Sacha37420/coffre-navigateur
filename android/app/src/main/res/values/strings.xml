@@ -125,4 +125,39 @@
     <string name="fiche_abandonner_oui">Abandonner</string>
     <string name="copie_identifiant">Identifiant copié. Le presse-papiers sera vidé dans 30 s.</string>
     <string name="copie_mot_de_passe">Mot de passe copié. Le presse-papiers sera vidé dans 30 s.</string>
+
+    <!-- Rotation de la clé du coffre (docs/FORMAT.md §8) -->
+    <string name="late_title">Cet appareil n\'est plus à jour</string>
+    <string name="late_how_adopt">La nouvelle clé est disponible pour cet appareil pendant la période de transition. Elle ne passe jamais en clair par le lab : elle y est chiffrée par votre ancienne clé.</string>
+    <string name="late_how_import">La synchronisation est arrêtée jusqu\'à ce que ce téléphone ait la clé en service. Elle ne transite jamais par le lab : 1. sur un appareil à jour (extension ou application qui synchronise sans erreur), enregistrez une copie du fichier de clé sur une clé USB ; 2. branchez-la ici (ou copiez le fichier sur le téléphone) et choisissez-le ci-dessous ; 3. tapez la phrase de passe de ce fichier.</string>
+    <string name="late_choose">Choisir le nouveau fichier de clé</string>
+    <string name="late_pass">Phrase de passe</string>
+    <string name="late_adopt">Récupérer la nouvelle clé</string>
+    <string name="late_import">Importer le nouveau fichier de clé</string>
+    <string name="late_lost">%1$d modification(s) faite(s) sur ce téléphone n\'ont pas pu être reprises.</string>
+    <string name="backup_title">Nouvelle clé : enregistrez le nouveau fichier de clé</string>
+    <string name="backup_text">La clé du coffre a changé. Dans 7 jours, vos anciens fichiers de clé et copies partageables n\'ouvriront plus le coffre. Enregistrez le nouveau fichier sur vos clés USB (sauvegarde comprise), puis effacez les anciens. Sans copie à jour, perdre tous vos appareils ferait perdre le coffre.</string>
+    <string name="backup_done">C\'est fait</string>
+    <string name="backup_confirm">Le nouveau fichier de clé est-il bien sur vos clés USB ? Les anciens n\'ouvrent plus le coffre.</string>
+    <string name="export_title">Enregistrer une copie du fichier de clé</string>
+    <string name="export_text">Pour une clé USB de sauvegarde, ou pour réimporter la clé sur un appareil qui n\'est plus à jour. Le fichier reste chiffré par votre phrase de passe. Ne l\'envoyez jamais par Internet (courriel, messagerie, nuage).</string>
+    <string name="export_button">Enregistrer une copie du fichier de clé…</string>
+    <string name="export_done">Copie enregistrée. Si elle est sur le téléphone, déplacez-la vers une clé USB puis effacez-la du téléphone.</string>
+    <string name="export_failed">Impossible d\'écrire le fichier à cet emplacement.</string>
+    <string name="rotate_title">Renouveler la clé du coffre</string>
+    <string name="rotate_text">Remplace la clé qui chiffre tous vos mots de passe par une nouvelle. Il n\'y a jamais qu\'une clé en service. Chaque mois, la clé est renouvelée d\'elle-même au premier déverrouillage par la phrase d\'un appareil connecté ; vos autres appareils ont ensuite 7 jours pour la récupérer, au-delà il faudra leur réimporter le fichier de clé.</string>
+    <string name="rotate_douce">Renouvellement ordinaire : vos autres appareils récupèrent la nouvelle clé pendant 7 jours, avec votre phrase de passe. Même phrase.</string>
+    <string name="rotate_forcee">Après une fuite (fichier ou phrase perdu, volé ou vu) : la clé ne passe pas par le lab, chaque appareil devra réimporter le nouveau fichier. Nouvelle phrase obligatoire.</string>
+    <string name="rotate_leak">Après une fuite, faites aussi sans attendre : 1. fermez toutes vos sessions du lab et changez le mot de passe de votre compte du lab ; 2. changez les mots de passe des sites importants : ce qui a pu être lu avant le renouvellement reste lu.</string>
+    <string name="rotate_old">Phrase de passe actuelle</string>
+    <string name="rotate_new1">Nouvelle phrase de passe</string>
+    <string name="rotate_new2">Retapez la nouvelle phrase</string>
+    <string name="rotate_go">Renouveler la clé</string>
+    <string name="rotate_offline">Connectez-vous d\'abord au lab : le renouvellement se fait avec lui.</string>
+    <string name="rotate_same">Après une fuite, choisissez une phrase différente de l\'actuelle.</string>
+    <string name="rotate_mismatch">Les deux saisies ne sont pas identiques.</string>
+    <string name="rotate_confirm_douce">Renouveler la clé du coffre ? Vos autres appareils la récupéreront dans les 7 jours avec votre phrase de passe.</string>
+    <string name="rotate_confirm_forcee">Renouveler la clé après une fuite ? Chacun de vos autres appareils devra réimporter le nouveau fichier par clé USB.</string>
+    <string name="rotate_done">Clé renouvelée. Enregistrez maintenant le nouveau fichier de clé (en haut de l\'écran).</string>
+    <string name="sync_alert">Attention : un fichier inattendu a été supprimé du lab ; quelqu\'un détient peut-être l\'ancienne clé et un accès à votre compte.</string>
 </resources>

@@ -141,6 +141,27 @@ class VaultState(private val storage: VaultStorage, private val now: () -> Long 
         live()?.authAt = now()
     }
 
+    /**
+     * Remplace la clé du téléphone (rotation, récupération, réimport — docs/FORMAT.md §8) et ouvre la session sur la
+     * nouvelle ; `raw` est effacé.
+     */
+    @Synchronized
+    fun replaceKey(keyFile: JSONObject, raw: ByteArray) {
+        try {
+            storage.writeKeyFile(keyFile)
+            start(keyFile.getString("key_id"), raw.copyOf())
+        } finally {
+            raw.fill(0)
+        }
+    }
+
+    /** Remet un fichier de clé sans ouvrir de session (reprise après une rotation interrompue). */
+    @Synchronized
+    fun restoreKeyFile(keyFile: JSONObject) {
+        session = null
+        storage.writeKeyFile(keyFile)
+    }
+
     /** Retire le coffre du téléphone (le fichier sur clé USB n'est pas touché). */
     @Synchronized
     fun forget() {

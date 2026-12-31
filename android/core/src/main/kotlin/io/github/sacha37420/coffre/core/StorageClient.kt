@@ -14,6 +14,8 @@ interface RemoteFiles {
     fun read(ns: String, path: String): String?
     /** Rend la date de dépôt donnée par le serveur. */
     fun write(ns: String, path: String, text: String): String?
+    /** Supprime (absent : rien à faire). */
+    fun remove(ns: String, path: String)
 }
 
 /**
@@ -85,5 +87,9 @@ class StorageClient(
         line("--$boundary--")
         val res = call("POST", "/files/${enc(ns)}/", out.toByteArray(), "multipart/form-data; boundary=$boundary")!!
         return try { JSONObject(res.text).optString("updated_at").takeIf { it.isNotEmpty() } } catch (e: JSONException) { null }
+    }
+
+    override fun remove(ns: String, path: String) {
+        call("DELETE", "/files/${enc(ns)}/content/${encPath(path)}", allow404 = true)
     }
 }

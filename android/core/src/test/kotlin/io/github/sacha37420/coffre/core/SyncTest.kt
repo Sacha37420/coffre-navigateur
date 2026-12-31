@@ -64,6 +64,7 @@ class SyncTest {
             files[path] = text to u
             return u
         }
+        override fun remove(ns: String, path: String) { files.remove(path) }
     }
 
     private fun entry(name: String, password: String = "p", updated: String = "2026-11-22T10:00:00.000Z", id: String = UUID.randomUUID().toString()) =

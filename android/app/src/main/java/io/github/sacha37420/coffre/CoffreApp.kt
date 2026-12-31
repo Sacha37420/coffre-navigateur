@@ -7,6 +7,8 @@ import io.github.sacha37420.coffre.core.CoffreException
 import io.github.sacha37420.coffre.core.EntryFiles
 import io.github.sacha37420.coffre.core.EntryStore
 import io.github.sacha37420.coffre.core.Http
+import io.github.sacha37420.coffre.core.KeyRotation
+import io.github.sacha37420.coffre.core.RotationStorage
 import io.github.sacha37420.coffre.core.Lab
 import io.github.sacha37420.coffre.core.LabSession
 import io.github.sacha37420.coffre.core.LabStorage
@@ -26,6 +28,8 @@ class CoffreApp : Application() {
         private set
     lateinit var entries: EntryStore
         private set
+    lateinit var rotation: KeyRotation
+        private set
     /** Remplaçable par les tests. */
     var http: Http = UrlConnectionHttp()
     /** Tests seulement : avance l'horloge du coffre (délais de verrouillage et de redemande de la phrase). */
@@ -41,6 +45,12 @@ class CoffreApp : Application() {
         vault = VaultState(FileVaultStorage(this)) { System.currentTimeMillis() + clockOffsetForTests }
         biometrie = Biometrie(this)
         entries = EntryStore(AtomicJsonFile(File(filesDir, "entrees.json")))
+        val rotationFile = AtomicJsonFile(File(filesDir, "rotation.json"))
+        rotation = KeyRotation(object : RotationStorage {
+            override fun read() = rotationFile.load()
+            override fun write(state: JSONObject?) = rotationFile.write(state)
+        }, vault, entries) { java.time.Instant.ofEpochMilli(System.currentTimeMillis() + clockOffsetForTests) }
+        rotation.recover()
         setupLab(getString(R.string.lab_origin))
     }
 
@@ -59,25 +69,64 @@ class CoffreApp : Application() {
         SyncStatus(it, prefs.getBoolean("synchro_ok", false), prefs.getString("synchro_texte", "").orEmpty())
     }
 
-    /** Lance un passage de synchronisation en arrière-plan (un seul à la fois) ; `done` sur le fil appelant de l'exécuteur. */
-    fun syncNow(done: (SyncStatus) -> Unit = {}) {
-        syncExecutor.execute {
-            val l = lab
-            val v = vault.peekKey()
-            val user = l?.username
-            if (l == null || v == null || user == null) return@execute
-            val status = try {
-                val r = entries.synchronize(l.storage(), user, v, CoffreCrypto.vaultDescriptor(vault.keyFile()!!))
+    /** Un passage complet, sur le fil appelant (jamais celui de l'interface) ; rend le statut retenu, ou null. */
+    @Synchronized
+    fun syncBlocking(): SyncStatus? {
+        val l = lab
+        val user = l?.username
+        if (l == null || vault.peekKey() == null || user == null) return null
+        val status = try {
+            val r = rotation.sync(l.storage(), user) ?: return null
+            val late = r.late
+            if (late != null) {
+                SyncStatus(System.currentTimeMillis(), false, KeyRotation.lateMessage(late))
+            } else {
                 SyncStatus(System.currentTimeMillis(), true, getString(R.string.sync_report, r.received, r.sent) +
                     (if (r.restored > 0) getString(R.string.sync_restored, r.restored) else "") +
-                    (if (r.ignored > 0) getString(R.string.sync_ignored, r.ignored) else ""))
-            } catch (e: CoffreException) {
-                SyncStatus(System.currentTimeMillis(), false, e.message.orEmpty())
-            } catch (e: Exception) {
-                SyncStatus(System.currentTimeMillis(), false, getString(R.string.unexpected))
+                    (if (r.ignored > 0) getString(R.string.sync_ignored, r.ignored) else "") +
+                    (if (r.alert != null) " " + getString(R.string.sync_alert) else ""))
             }
-            prefs.edit().putLong("synchro_at", status.at).putBoolean("synchro_ok", status.ok).putString("synchro_texte", status.text).apply()
-            done(status)
+        } catch (e: CoffreException) {
+            SyncStatus(System.currentTimeMillis(), false, e.message.orEmpty())
+        } catch (e: Exception) {
+            SyncStatus(System.currentTimeMillis(), false, getString(R.string.unexpected))
+        }
+        prefs.edit().putLong("synchro_at", status.at).putBoolean("synchro_ok", status.ok).putString("synchro_texte", status.text).apply()
+        return status
+    }
+
+    /** Lance un passage de synchronisation en arrière-plan (un seul à la fois) ; `done` sur le fil de l'exécuteur. */
+    fun syncNow(done: (SyncStatus) -> Unit = {}) {
+        syncExecutor.execute { syncBlocking()?.let(done) }
+    }
+
+    /**
+     * Change la clé du coffre (rotation, récupération, réimport) : la session du lab est gardée et rescellée sous la
+     * nouvelle clé, l'empreinte (liée à l'ancienne clé) est désactivée, puis un passage de synchronisation.
+     */
+    fun <T> changeKey(block: () -> T): T {
+        lab?.holdForRekey()
+        val r = block()
+        lab?.reseal()
+        if (!biometrie.enabledFor(vault.keyId())) biometrie.disable() // liée à l'ancienne clé
+        syncBlocking()
+        return r
+    }
+
+    /**
+     * Après un déverrouillage par la phrase (hors du fil de l'interface) : récupère la nouvelle clé si elle a été
+     * renouvelée ailleurs pendant la période de transition, sinon renouvelle la clé si le mois est écoulé (appareil
+     * connecté et à jour). Un échec ne bloque pas l'ouverture : l'état reste affiché sur l'accueil.
+     */
+    fun catchUp(passphrase: String) {
+        try {
+            if (rotation.late?.passage != null) {
+                changeKey { rotation.adopt(passphrase) }
+            } else if (rotation.due() && lab?.connected() == true) {
+                if (syncBlocking()?.ok == true && rotation.due()) changeKey { rotation.start("douce", passphrase) }
+            }
+        } catch (e: Exception) {
+            // L'avertissement ou l'erreur de synchronisation restent visibles sur l'accueil.
         }
     }
 
@@ -86,6 +135,7 @@ class CoffreApp : Application() {
         biometrie.disable()
         vault.forget()
         entries.clear()
+        rotation.clear()
         lab?.logout()
         prefs.edit().clear().apply()
     }

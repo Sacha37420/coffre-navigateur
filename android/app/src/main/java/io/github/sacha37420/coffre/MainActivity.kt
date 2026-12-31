@@ -21,6 +21,7 @@ import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ProgressBar
+import android.widget.RadioButton
 import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.Switch
@@ -29,6 +30,7 @@ import android.widget.Toast
 import io.github.sacha37420.coffre.core.CoffreCrypto
 import io.github.sacha37420.coffre.core.CoffreException
 import io.github.sacha37420.coffre.core.Generator
+import io.github.sacha37420.coffre.core.KeyRotation
 import io.github.sacha37420.coffre.core.VaultState
 import org.json.JSONObject
 import java.util.Locale
@@ -45,9 +47,12 @@ class MainActivity : Activity() {
     private val worker = Executors.newSingleThreadExecutor()
     private var screen: VaultState.State? = null
     private var pendingKeyFile: JSONObject? = null
+    private var lateKeyFile: JSONObject? = null
 
     companion object {
         private const val PICK_KEY_FILE = 1
+        private const val PICK_NEW_KEY_FILE = 2
+        private const val SAVE_KEY_FILE = 3
         private const val MAX_KEY_FILE = 10_000
         private const val MIN_LENGTH = 8
         private const val CLEAR_MS = 30_000L
@@ -137,6 +142,8 @@ class MainActivity : Activity() {
     @Deprecated("Activity de la plateforme : pas d'API de résultat plus récente sans AndroidX.")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (resultCode == RESULT_OK && requestCode == SAVE_KEY_FILE) { data?.data?.let { saveKeyFileTo(it) }; return }
+        if (resultCode == RESULT_OK && requestCode == PICK_NEW_KEY_FILE) { data?.data?.let { chooseLateFile(it) }; return }
         if (requestCode != PICK_KEY_FILE || resultCode != RESULT_OK || screen != VaultState.State.AUCUN && screen != null) return
         val uri = data?.data ?: return
         val msg = findViewById<TextView>(R.id.import_msg)
@@ -205,7 +212,8 @@ class MainActivity : Activity() {
             msg.show(null)
             val phrase = pass.text.toString()
             pass.text.clear()
-            background(findViewById(R.id.unlock_busy), listOf(go, bioButton), { vault.unlock(phrase) }) { msg.show(message(it)) }
+            // Puis, avec la même phrase : clé renouvelée ailleurs à récupérer, ou renouvellement mensuel (docs/FORMAT.md §8).
+            background(findViewById(R.id.unlock_busy), listOf(go, bioButton), { vault.unlock(phrase); coffre.catchUp(phrase) }) { msg.show(message(it)) }
         }
         go.setOnClickListener { unlock() }
         pass.setOnEditorActionListener { _, id, _ -> if (id == EditorInfo.IME_ACTION_DONE) { unlock(); true } else false }
@@ -236,6 +244,7 @@ class MainActivity : Activity() {
         setupSettings()
         setupLab()
         setupSaisie()
+        setupRotation()
         findViewById<Button>(R.id.home_entrees).setOnClickListener { startActivity(Intent(this, EntreesActivity::class.java)) }
         refreshCount()
         // Au déverrouillage (et à chaque retour sur l'accueil) : un passage de synchronisation si le lab est relié.
@@ -245,6 +254,123 @@ class MainActivity : Activity() {
     private fun refreshCount() {
         val count = vault.peekKey()?.let { v -> coffre.entries.decryptAll(v).first.count { !it.optBoolean("deleted") } } ?: 0
         findViewById<Button>(R.id.home_entrees)?.text = getString(R.string.entrees_bouton, count)
+    }
+
+
+    // ---------- Rotation de la clé, copie du fichier de clé (docs/FORMAT.md §8) ----------
+
+    private fun saveKeyFile() {
+        val kf = vault.keyFile() ?: return
+        startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+            .setType("application/octet-stream").putExtra(Intent.EXTRA_TITLE, "coffre-du-lab-${kf.getString("key_id").take(6)}.coffre-cle"),
+            SAVE_KEY_FILE)
+    }
+
+    private fun saveKeyFileTo(uri: Uri) {
+        val kf = vault.keyFile() ?: return
+        try {
+            val out = contentResolver.openOutputStream(uri, "wt") ?: throw java.io.IOException()
+            out.use { it.write((kf.toString(2) + "\n").toByteArray(Charsets.UTF_8)) }
+            Toast.makeText(this, R.string.export_done, Toast.LENGTH_LONG).show()
+        } catch (e: Exception) {
+            findViewById<TextView>(R.id.home_msg)?.show(getString(R.string.export_failed))
+        }
+    }
+
+    private fun chooseLateFile(uri: Uri) {
+        val msg = findViewById<TextView>(R.id.late_msg) ?: return
+        try {
+            val kf = CoffreCrypto.parseKeyFile(readSmall(uri))
+            lateKeyFile = kf
+            findViewById<TextView>(R.id.late_file).text = getString(R.string.file_chosen, kf.getString("key_id").take(6))
+            findViewById<Button>(R.id.late_go).isEnabled = true
+            msg.show(null)
+        } catch (e: Exception) {
+            lateKeyFile = null
+            findViewById<Button>(R.id.late_go).isEnabled = false
+            msg.show(message(e))
+        }
+    }
+
+    private fun setupRotation() {
+        val rotation = coffre.rotation
+        findViewById<Button>(R.id.export).setOnClickListener { saveKeyFile() }
+        findViewById<Button>(R.id.backup_save).setOnClickListener { saveKeyFile() }
+        findViewById<View>(R.id.backup_box).visibility = if (rotation.mustBackUp) View.VISIBLE else View.GONE
+        findViewById<Button>(R.id.backup_done).setOnClickListener {
+            AlertDialog.Builder(this).setMessage(R.string.backup_confirm)
+                .setPositiveButton(R.string.backup_done) { _, _ -> rotation.backedUp(); screen = null; route() }
+                .setNegativeButton(R.string.cancel, null).show()
+        }
+
+        // Appareil plus à jour : récupérer (période de transition) ou réimporter.
+        val late = rotation.late
+        findViewById<View>(R.id.late_box).visibility = if (late != null) View.VISIBLE else View.GONE
+        findViewById<View>(R.id.rotate_box).visibility = if (late != null) View.GONE else View.VISIBLE
+        if (late != null) {
+            val adopt = late.passage != null
+            findViewById<TextView>(R.id.late_text).text = KeyRotation.lateMessage(late)
+            findViewById<TextView>(R.id.late_how).setText(if (adopt) R.string.late_how_adopt else R.string.late_how_import)
+            findViewById<View>(R.id.late_choose).visibility = if (adopt) View.GONE else View.VISIBLE
+            findViewById<View>(R.id.late_file).visibility = if (adopt) View.GONE else View.VISIBLE
+            val go = findViewById<Button>(R.id.late_go)
+            go.setText(if (adopt) R.string.late_adopt else R.string.late_import)
+            go.isEnabled = adopt || lateKeyFile != null
+            findViewById<Button>(R.id.late_choose).setOnClickListener {
+                startActivityForResult(Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), PICK_NEW_KEY_FILE)
+            }
+            go.setOnClickListener {
+                val pass = findViewById<EditText>(R.id.late_pass)
+                val phrase = pass.text.toString()
+                pass.text.clear()
+                val kf = lateKeyFile
+                val msg = findViewById<TextView>(R.id.late_msg)
+                msg.show(null)
+                background(findViewById(R.id.late_busy), listOf(go, findViewById(R.id.late_choose)), {
+                    var lost = 0
+                    coffre.changeKey { if (adopt) rotation.adopt(phrase) else lost = rotation.importKey(kf!!, phrase) }
+                    lateKeyFile = null
+                    if (lost > 0) runOnUiThread { Toast.makeText(this, getString(R.string.late_lost, lost), Toast.LENGTH_LONG).show() }
+                }) { msg.show(message(it)) }
+            }
+            return
+        }
+
+        // Renouveler la clé.
+        val forced = findViewById<RadioButton>(R.id.rotate_forcee)
+        val showMode = {
+            val f = forced.isChecked
+            listOf(R.id.rotate_leak, R.id.rotate_new1, R.id.rotate_new2).forEach { findViewById<View>(it).visibility = if (f) View.VISIBLE else View.GONE }
+        }
+        forced.setOnCheckedChangeListener { _, _ -> showMode() }
+        findViewById<RadioButton>(R.id.rotate_douce).setOnCheckedChangeListener { _, _ -> showMode() }
+        showMode()
+        val go = findViewById<Button>(R.id.rotate_go)
+        val msg = findViewById<TextView>(R.id.rotate_msg)
+        go.setOnClickListener {
+            msg.show(null)
+            if (coffre.lab?.connected() != true) { msg.show(getString(R.string.rotate_offline)); return@setOnClickListener }
+            val mode = if (forced.isChecked) "forcee" else "douce"
+            val fields = listOf(R.id.rotate_old, R.id.rotate_new1, R.id.rotate_new2).map { findViewById<EditText>(it) }
+            val (old, n1, n2) = fields.map { it.text.toString() }
+            if (mode == "forcee") {
+                if (n1 != n2) { msg.show(getString(R.string.rotate_mismatch)); return@setOnClickListener }
+                if (java.text.Normalizer.normalize(n1, java.text.Normalizer.Form.NFC) == java.text.Normalizer.normalize(old, java.text.Normalizer.Form.NFC)) {
+                    msg.show(getString(R.string.rotate_same)); return@setOnClickListener
+                }
+            }
+            AlertDialog.Builder(this).setMessage(if (mode == "forcee") R.string.rotate_confirm_forcee else R.string.rotate_confirm_douce)
+                .setPositiveButton(R.string.rotate_go) { _, _ ->
+                    fields.forEach { it.text.clear() }
+                    background(findViewById(R.id.rotate_busy), listOf(go), {
+                        // Tout ce que le lab connaît doit être ici avant de changer de clé.
+                        val s = coffre.syncBlocking()
+                        if (s == null || !s.ok) throw CoffreException("connexion_requise", s?.text ?: getString(R.string.rotate_offline))
+                        coffre.changeKey { rotation.start(mode, old, if (mode == "forcee") n1 else null) }
+                    }) { msg.show(message(it)) }
+                }
+                .setNegativeButton(R.string.cancel, null).show()
+        }
     }
 
     // ---------- Saisie automatique ----------
