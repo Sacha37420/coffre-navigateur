@@ -180,7 +180,7 @@ période de transition), ou refuse de se synchroniser jusqu'à ce qu'on lui réi
   "to": "<b64u, key_id en service>",
   "generation": 1,
   "created": "<ISO 8601>",
-  "expires": "<ISO 8601, created + 30 jours>",
+  "expires": "<ISO 8601, created + 7 jours>",
   "iv": "<b64u, 12 octets>",
   "wrapped": "<b64u, 48 octets>"
 }
@@ -194,6 +194,11 @@ période de transition), ou refuse de se synchroniser jusqu'à ce qu'on lui réi
 - **Rotation forcée : aucun passage.** L'appareil qui la fait supprime tout `passage.json`. Un appareil à jour qui en
   trouve un alors que le descripteur est `forcee`, ou qui mène à une autre clé que la sienne, le supprime et
   **prévient** l'utilisateur : quelqu'un a l'ancienne clé et un accès à son compte du lab.
+
+- **Rythme (décision du 2026-12-31)** : une rotation douce par mois, avec une semaine de transition. Elle se fait
+  d'elle-même au premier déverrouillage, 30 jours au moins après la précédente (`rotated`, ou `created` du fichier de
+  clé pour un descripteur v1), sur un appareil connecté et à jour : c'est le seul moment où la phrase de passe, qui
+  emballe le nouveau fichier de clé, est disponible. Un vecteur peut porter une autre échéance : seule `expires` fait foi.
 
 ### 8.3 Ce que fait un appareil, selon le descripteur du serveur
 
@@ -211,7 +216,7 @@ Un appareil en retard ou plus à jour **n'écrit rien** sur le serveur (ni entr�
 
 1. Synchronisation complète avec la clé actuelle, phrase de passe confirmée ; refus si le descripteur a changé.
 2. Nouvelle clé tirée ; nouveau fichier de clé (même phrase en rotation douce, nouvelle phrase obligatoire en
-   rotation forcée) ; descripteur v2 et, en rotation douce, passage, préparés.
+   rotation forcée) ; descripteur v2 et, en rotation douce, passage (7 jours), préparés.
 3. **Localement, en une seule écriture** : nouveau fichier de clé, entrées locales rechiffrées et marquées à
    envoyer, et `rotation_en_cours` (descripteur et passage préparés, déjà chiffrés).
 4. Sur le serveur : passage déposé (douce) ou supprimé (forcée), puis descripteur v2 ; `rotation_en_cours` effacé.
@@ -235,6 +240,12 @@ Un appareil en retard ou plus à jour **n'écrit rien** sur le serveur (ni entr�
 - Rotation forcée : un tiers qui a l'ancienne clé **et** un accès au compte du lab pourrait déposer un faux passage
   vers une clé à lui ; les appareils à jour le détectent et le suppriment, mais un appareil en retard pourrait s'y
   laisser prendre. Après une fuite, il faut donc aussi fermer les sessions du lab et changer son mot de passe.
+- Avec une rotation par mois et 7 jours de transition : un appareil resté plus d'une semaine sans se déverrouiller
+  connecté doit réimporter le fichier de clé depuis un appareil à jour ; **toute copie du fichier de clé sur USB qui
+  n'a pas été refaite** après une rotation n'ouvre plus le coffre au bout de 7 jours. Perdre tous ses appareils avec
+  une sauvegarde USB périmée, c'est perdre le coffre.
+- Deux appareils qui déverrouillent le même jour à quelques secondes d'intervalle peuvent lancer chacun la rotation
+  mensuelle : le second constate que le coffre a changé et demande de réimporter le fichier de l'autre.
 - Une seule génération en arrière : deux rotations rapprochées laissent un appareil resté hors ligne sans passage
   (réimport). Les fichiers de clé, les copies partageables et les sites « Jamais » d'avant la rotation ne servent
   plus.

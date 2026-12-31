@@ -12,6 +12,8 @@ export const K_DESCRIPTOR = 'descripteur';
 export const K_PENDING = 'rotation_en_cours';
 export const K_RECEIVED = 'rotation_recue';
 export const K_BACKUP = 'cle_a_sauvegarder';
+/** Rotation douce automatique : au premier déverrouillage après ce délai depuis la précédente (décision du 2026-12-31). */
+export const PERIOD_DAYS = 30;
 
 const date = (iso) => new Date(iso).toLocaleDateString('fr-FR', { dateStyle: 'long' });
 
@@ -206,6 +208,16 @@ export function createRotationManager({ local, vault, store, now = () => new Dat
       });
       await this.record(result, k.keyId);
       return result;
+    },
+
+    /** Le renouvellement mensuel est-il dû ? (Appareil à jour, rien en attente, 30 jours depuis le précédent.) */
+    async due() {
+      const s = await state();
+      const kf = await vault.keyFile();
+      if (s.pending || s.received || !kf) return false;
+      const d = await currentDescriptor(local, kf);
+      const since = Date.parse(d.version === 2 ? d.rotated : kf.created);
+      return Number.isFinite(since) && now().getTime() - since >= PERIOD_DAYS * 86_400_000;
     },
 
     /** Le nouveau fichier de clé a été enregistré (sur USB) : l'avertissement disparaît. */

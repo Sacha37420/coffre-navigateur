@@ -121,7 +121,7 @@ async function connected(P, lab, keyFile) {
     check('toutes les entrées du lab rechiffrées par la nouvelle clé', entriesKeys.size === 1 && entriesKeys.has(k1),
       JSON.stringify([...entriesKeys]));
     check('le lab ne voit aucun clair', ![...lab.files].some(([, v]) => v.body.toString().includes('Banque')));
-    check('enregistrement du nouveau fichier demandé', (await a.textContent('#backup-card')).includes('n\'ouvrent plus'));
+    check('enregistrement du nouveau fichier demandé', (await a.textContent('#backup-card')).includes('n\'ouvriront plus'));
 
     // ---------- B, en retard : modification hors ligne, avertissement, aucune écriture ----------
     await addEntry(b, 'Hors ligne sur B');
@@ -202,6 +202,34 @@ async function connected(P, lab, keyFile) {
     await until(b, async () => !!(await chrome.storage.local.get('synchro')).synchro?.ok);
     await sync(a);
     check('modification faite sur B pendant le retard gardée et partagée', (await names(a)).includes('Après la fuite'));
+    // ---------- Renouvellement mensuel automatique au déverrouillage ----------
+    const lab2 = await start({ redirectUris: [`https://${ID}.chromiumapp.org/`] });
+    try {
+      const old = await call(a, async (phrase) => (await (await import('/lib/crypto.js')).createVault(phrase,
+        { now: new Date(Date.now() - 31 * 86_400_000) })).keyFile, PHRASE);
+      const C = await profile();
+      const c = await connected(C, lab2, old);
+      await until(c, async () => !!(await chrome.storage.local.get('synchro')).synchro?.ok);
+      check('coffre de plus de 30 jours : rien ne change tant qu\'on ne déverrouille pas', (await keyId(c)) === old.key_id);
+      await c.click('#d-lock');
+      await c.waitForSelector('#view-verrouille:not([hidden])');
+      await c.fill('#u-pass', PHRASE);
+      await c.click('#u-go');
+      await c.waitForSelector('#view-deverrouille:not([hidden])', { timeout: 20000 });
+      await until(c, async () => !!(await chrome.storage.local.get('cle_a_sauvegarder')).cle_a_sauvegarder);
+      await until(c, async () => !(await chrome.storage.local.get('rotation_en_cours')).rotation_en_cours);
+      const dm = labJson(lab2, 'coffre.json');
+      const pm = labJson(lab2, 'passage.json');
+      check('déverrouillage : clé renouvelée d\'elle-même (douce), passage de 7 jours',
+        (await keyId(c)) !== old.key_id && dm?.mode === 'douce' && dm.key_id === (await keyId(c))
+        && Date.parse(pm?.expires) - Date.parse(pm?.created) === 7 * 86_400_000, JSON.stringify(dm));
+      check('…et l\'avertissement « enregistrez le nouveau fichier » est affiché', await c.isVisible('#backup-card'));
+      check('aucune erreur de console (profil C)', C.errors.length === 0, C.errors.join(' | '));
+      await C.ctx.close();
+    } finally {
+      lab2.close();
+    }
+
     check('aucune erreur de console', A.errors.length + B.errors.length === 0, [...A.errors, ...B.errors].join(' | '));
     await A.ctx.close();
     await B.ctx.close();

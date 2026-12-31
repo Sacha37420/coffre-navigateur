@@ -209,3 +209,46 @@ test('deux rotations douces de suite : l\'appareil resté deux générations en 
   await B.sync();
   assert.equal((await B.all())[0].password, 'secret-1');
 });
+
+test('vecteur croisé v2 (rotation) vérifié par le code de l\'extension ; altéré, il est refusé', async () => {
+  const { execFileSync } = await import('node:child_process');
+  const { readFileSync, writeFileSync, mkdtempSync } = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const script = new URL('../scripts/verifier-rotation.mjs', import.meta.url).pathname;
+  const file = new URL('./vecteurs/v2.json', import.meta.url).pathname;
+  assert.match(execFileSync('node', [script, file]).toString(), /^ok génération 1/);
+  const v = JSON.parse(readFileSync(file, 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'coffre-v2-'));
+  for (const alter of [
+    (x) => { x.descriptor.mode = 'forcee'; },
+    (x) => { x.passage.expires = '2099-01-01T00:00:00.000Z'; },
+    (x) => { x.now = '2027-03-01T00:00:00.000Z'; },
+  ]) {
+    const bad = structuredClone(v);
+    alter(bad);
+    writeFileSync(join(dir, 'v.json'), JSON.stringify(bad));
+    assert.throws(() => execFileSync('node', [script, join(dir, 'v.json')], { stdio: 'pipe' }));
+  }
+});
+
+test('rotation mensuelle : due 30 jours après la précédente ; transition de 7 jours', async () => {
+  const { clock, server, A, B } = await setup();
+  assert.equal(await A.rot.due(), false, 'coffre neuf : rien à faire');
+  clock.t += 30 * DAY;
+  await A.vault.unlock(P);
+  await B.vault.unlock(P);
+  assert.equal(await A.rot.due(), true);
+  await A.rot.start({ mode: 'douce', passphrase: P });
+  await A.sync();
+  assert.equal(await A.rot.due(), false, 'vient d\'être renouvelée');
+  const p = serverJson(server, PASSAGE_PATH);
+  assert.equal(Date.parse(p.expires) - Date.parse(p.created), 7 * DAY);
+  // B ne sait pas encore : c'est la synchronisation faite avant tout renouvellement qui le lui apprend.
+  assert.equal(await B.rot.due(), true);
+  await B.sync();
+  assert.equal(await B.rot.due(), false, 'un appareil en retard ne renouvelle pas');
+  clock.t += 8 * DAY;
+  await B.vault.unlock(P);
+  assert.equal((await B.sync()).rotation.passage, null, 'au-delà de 7 jours : réimport');
+});

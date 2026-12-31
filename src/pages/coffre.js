@@ -398,7 +398,7 @@ $('r-go').addEventListener('click', async () => {
     }
     const question = mode === 'forcee'
       ? 'Renouveler la clé après une fuite ? Chacun de vos autres appareils devra réimporter le nouveau fichier par clé USB.'
-      : 'Renouveler la clé du coffre ? Vos autres appareils la récupéreront dans les 30 jours avec votre phrase de passe.';
+      : 'Renouveler la clé du coffre ? Vos autres appareils la récupéreront dans les 7 jours avec votre phrase de passe.';
     if (!confirm(question)) return;
     await busy('r-busy', async () => {
       // Tout ce que le lab connaît doit être ici avant de changer de clé.

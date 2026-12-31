@@ -263,7 +263,8 @@ aucun passage par le serveur, chaque appareil réimporte le nouveau fichier de c
 douce, et rotation forcée sans passage par le serveur ; **une seule clé par utilisateur** : un appareil incohérent
 avec le serveur ne crée ni ne dépose jamais rien, il prévient que l'appareil n'est plus à jour, puis récupère la
 nouvelle clé s'il est dans la période de transition, sinon refuse la synchronisation et explique qu'il faut
-réimporter le fichier de clé depuis un appareil à jour.
+réimporter le fichier de clé depuis un appareil à jour. **Rythme : une rotation par mois, une semaine de
+transition** (automatique au premier déverrouillage d'un appareil connecté, 30 jours après la précédente).
 **Tâches :**
 - [ ] `docs/FORMAT.md` : descripteur v2 (génération, mode, clé précédente chiffrée par la nouvelle, sceau),
   fichier de passage `coffre/v1/passage.json` (nouvelle clé chiffrée par l'ancienne, échéance), état local
@@ -273,9 +274,9 @@ réimporter le fichier de clé depuis un appareil à jour.
   entrées restées sous la clé précédente relues puis rechiffrées et renvoyées ; passage supprimé à échéance ;
   passage inattendu (rotation forcée, ou vers une autre clé) supprimé et signalé ; appareil en retard : aucune écriture
 - [ ] Rotation depuis la page du coffre : synchronisation complète d'abord, phrase confirmée ; douce (même phrase,
-  période de 30 jours) ou forcée (nouvelle phrase obligatoire, liste des gestes après une fuite : fermer les
+  période de 7 jours) ou forcée (nouvelle phrase obligatoire, liste des gestes après une fuite : fermer les
   sessions du lab, changer les mots de passe des sites) ; reprise automatique si elle est interrompue ;
-  enregistrement du nouveau fichier de clé imposé
+  enregistrement du nouveau fichier de clé imposé ; rotation douce mensuelle automatique au déverrouillage
 - [ ] Appareil en retard : avertissement clair ; dans la période, nouvelle clé récupérée avec la phrase (au
   déverrouillage ou par un bouton), modifications locales rechiffrées ; hors période ou rotation forcée,
   synchronisation refusée et import du nouveau fichier depuis un appareil à jour, modifications locales gardées

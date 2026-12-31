@@ -293,8 +293,8 @@ const handlers = {
     await auth.logout();
     return {};
   },
-  async synchroniser() {
-    const r = await runSync();
+  async synchroniser({ wait }) {
+    const r = await runSync({ wait: !!wait });
     if (!r.ok) throw Object.assign(new CoffreError(r.code, r.message));
     return r;
   },

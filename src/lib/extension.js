@@ -38,17 +38,24 @@ export const extensionRotation = (vault = extensionVault()) =>
   createRotationManager({ local: localArea(), vault, store: entryStore() });
 
 /**
- * Déverrouille ; si la clé du coffre a été renouvelée ailleurs pendant la période de transition, la récupère avec
- * la même phrase (docs/FORMAT.md §8.3). Rend vrai si la clé a changé.
+ * Déverrouille, puis, avec la même phrase (docs/FORMAT.md §8) : récupère la nouvelle clé si elle a été renouvelée
+ * ailleurs pendant la période de transition ; sinon, si le renouvellement mensuel est dû et que l'appareil est à jour
+ * avec le lab, renouvelle la clé (rotation douce). Rend vrai si la clé a changé. Un échec ne bloque pas l'ouverture.
  */
 export async function unlockAndCatchUp(vault, passphrase) {
   await vault.unlock(passphrase);
   const rotation = extensionRotation(vault);
-  if (!(await rotation.state()).received?.passage) return false;
   try {
-    await rotation.adopt(passphrase);
+    if ((await rotation.state()).received?.passage) {
+      await rotation.adopt(passphrase);
+    } else {
+      if (!(await rotation.due())) return false;
+      const s = await ask('synchroniser', { wait: true }); // tout ce que le lab connaît doit être ici
+      if (s.skipped || !(await rotation.due())) return false;
+      await rotation.start({ mode: 'douce', passphrase });
+    }
   } catch {
-    return false; // l'avertissement reste affiché sur la page du coffre
+    return false; // l'état (appareil en retard, erreur de synchronisation) reste affiché sur la page du coffre
   }
   await ask('cle_changee').catch(() => {});
   return true;

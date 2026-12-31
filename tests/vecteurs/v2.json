@@ -1,0 +1,82 @@
+{
+  "note": "Vecteurs croisés de rotation (docs/FORMAT.md §8), extension ↔ Android. Ancienne clé = celle de v1.json. Données d'essai, aucune valeur réelle.",
+  "passphrase": "Été à Noël : clé n°1 ✓ 🔐",
+  "oldKeyFile": {
+    "format": "coffre-navigateur/cle",
+    "version": 1,
+    "key_id": "rIZmD1kBJVF56hFmkIwkEQ",
+    "created": "2026-11-21T20:16:19.749Z",
+    "kdf": {
+      "name": "PBKDF2-SHA256",
+      "iterations": 600000,
+      "salt": "_gimvolK2WDQVCaB9MFniw"
+    },
+    "iv": "dHSHGqjKOvcAMW2a",
+    "wrapped": "P4fsbPpfmCWyxanZEZ2MiLLU9p2b7FXrwcjqSL9OW34Qjz5DSqU9-qW-v4BD1qv8"
+  },
+  "now": "2026-12-31T10:00:00.000Z",
+  "descriptor": {
+    "format": "coffre-navigateur/coffre",
+    "version": 2,
+    "key_id": "Xt3zU5X7Kf5yzBtGvFw11w",
+    "created": "2026-12-31T10:00:00.000Z",
+    "generation": 1,
+    "rotated": "2026-12-31T10:00:00.000Z",
+    "mode": "douce",
+    "previous": {
+      "key_id": "rIZmD1kBJVF56hFmkIwkEQ",
+      "iv": "1atH03ALmfKz9T1v",
+      "wrapped": "6pssKQuIovIywFv6IhcvQLR7w4Aa48_IxO1p69xxboIPLzyWdiOjsNFvkmx7vPz5"
+    },
+    "seal": {
+      "iv": "jkI4PCKyFs7MQm63",
+      "tag": "ELwYTAEHBrUnXBNVO752cg"
+    }
+  },
+  "passage": {
+    "format": "coffre-navigateur/passage",
+    "version": 1,
+    "from": "rIZmD1kBJVF56hFmkIwkEQ",
+    "to": "Xt3zU5X7Kf5yzBtGvFw11w",
+    "generation": 1,
+    "created": "2026-12-31T10:00:00.000Z",
+    "expires": "2027-01-30T10:00:00.000Z",
+    "iv": "ZnBnwBh71Jaf3UBe",
+    "wrapped": "hIXID6ILWX_mgaFUYDGaxdEWdQDSQd47-rvKSZHmbqQUfl39oQ5tnzTlGiDklz_J"
+  },
+  "newKeyFile": {
+    "format": "coffre-navigateur/cle",
+    "version": 1,
+    "key_id": "Xt3zU5X7Kf5yzBtGvFw11w",
+    "created": "2026-12-31T10:00:00.000Z",
+    "kdf": {
+      "name": "PBKDF2-SHA256",
+      "iterations": 600000,
+      "salt": "wj6YOAWk8tK8FhU51ja_mA"
+    },
+    "iv": "UEqwvvhrRe8GWpSC",
+    "wrapped": "dXPbxHX94A1SOaKPI8d0CvyrBHK2gOnY_RSsSTPTtdWooTZIzqv0AaUncyfwLzcL"
+  },
+  "envelope": {
+    "format": "coffre-navigateur/entree",
+    "version": 1,
+    "key_id": "Xt3zU5X7Kf5yzBtGvFw11w",
+    "id": "3b241101-e2bb-4255-8caf-4136c566a962",
+    "iv": "vmXbvRFMqy4QcLIh",
+    "ct": "-VgvWf1L7jaqk-Son0kINn-ZkEeSDBz1e_6l3QIcdpq145mpFg3JANXP_XgiHdGViHRfq-MhRpFM604dZIN9Q-RsrjwFHMiJxGc0uKlvMAP1pCprh0hO6ZnhjN5bGlZ-YToRAGjM3AXkyKOGvHRU8WKK_El3QoloE3CvM6HOp2i3Ix8IBLumF1re4bos4vNSH8fhIKEc5Dz5HuF_brdSWbXKEgwD9mbjirmUbDvPw8Z3K9jNgHnGaP74QRsUq_3knrGyRiP39qMTl83dZGnv1yb7k0BZENuSTDvxRHk1xGohBoC6Fq7UKeNvXHleR3mso99qYGauRFlmRLNELkJzVCTbdnpo5ALa0fxMeXhjcwy7Jwhrf6xF-FTguaJtDjisPt5w5sb2FBl_lOq8d8VUs0SD2WbH"
+  },
+  "entry": {
+    "id": "3b241101-e2bb-4255-8caf-4136c566a962",
+    "type": "login",
+    "name": "Banque Épargne",
+    "origins": [
+      "https://banque.fr"
+    ],
+    "username": "client42",
+    "password": "x7!kQ2#pLm9$wR4z — é",
+    "notes": "ligne 1\nligne 2",
+    "created": "2026-11-21T10:00:00.000Z",
+    "updated": "2026-12-31T10:00:00.000Z",
+    "deleted": false
+  }
+}
