@@ -31,6 +31,10 @@ function site(other) {
         <label>Mot de passe <input name="mdp1" type="password" autocomplete="new-password" style="width:300px;height:32px"></label><br><br>
         <label>Confirmer <input name="mdp2" type="password" autocomplete="new-password" style="width:300px;height:32px"></label><br><br>
         <button type="submit">Créer</button></form>`));
+      if (u.pathname === '/inscription-courte') return res.end(page('Créer un compte (32 caractères au plus)', `<form method="post" action="/bienvenue">
+        <label>Mot de passe <input name="mdp1" type="password" autocomplete="new-password" maxlength="32" style="width:300px;height:32px"></label><br><br>
+        <label>Confirmer <input name="mdp2" type="password" autocomplete="new-password" maxlength="32" style="width:300px;height:32px"></label><br><br>
+        <button type="submit">Créer</button></form>`));
       if (u.pathname === '/cadre') return res.end(page('Page avec cadre', `<iframe src="${other}/connexion" style="width:600px;height:400px"></iframe>`));
       if (u.pathname === '/bienvenue') { req.resume(); return res.end(page('Bienvenue', '<p>Connecté.</p>')); }
       res.statusCode = 404; res.end('');
@@ -152,7 +156,7 @@ function site(other) {
     await p.waitForFunction(() => document.querySelector('input[name=mdp1]').value !== '');
     const g1 = await p.inputValue('input[name=mdp1]');
     const g2 = await p.inputValue('input[name=mdp2]');
-    check('mot de passe généré dans les deux champs', g1.length === 20 && g1 === g2);
+    check('mot de passe généré dans les deux champs', g1.length === 50 && g1 === g2);
     await p.fill('input[name=courriel]', 'nouveau@exemple.fr');
     await p.click('button[type=submit]');
     await p.waitForURL('**/bienvenue');
@@ -229,6 +233,19 @@ function site(other) {
         const r = await f.evaluate(async (tabId) => (await import('/lib/extension.js')).ask('save:details', { tabId }).catch((e) => ({ err: e.message })), otherTab);
         return r.proposition === null || r.err !== undefined;
       })());
+
+    // 8 bis. Site qui limite la longueur (maxlength 32) : le mot de passe généré (50) est coupé à 32, identique partout.
+    await p.goto(`${B.url}/inscription-courte`);
+    await p.waitForFunction(() => !!document.querySelector('coffre-du-lab'));
+    await p.waitForTimeout(400);
+    await clickKey(p, 'input[name=mdp1]');
+    const court = await waitFrame(p, 'inline/menu.html');
+    await court.waitForSelector('#generer:not([hidden])');
+    await court.click('#generer');
+    await p.waitForFunction(() => document.querySelector('input[name=mdp1]').value !== '');
+    const c1 = await p.inputValue('input[name=mdp1]');
+    check('champ limité à 32 : mot de passe généré coupé à 32, identique dans les deux champs',
+      c1.length === 32 && c1 === await p.inputValue('input[name=mdp2]'), String(c1.length));
 
     // 9. Index local : empreintes seulement.
     const local = await extPage.evaluate(() => chrome.storage.local.get(null));

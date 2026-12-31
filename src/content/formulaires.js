@@ -166,7 +166,12 @@
     if (nouveau) {
       // Création de compte : le nouveau mot de passe va dans tous les champs, sauf un « mot de passe actuel ».
       const targets = ctx.passwords.filter((p) => p.autocomplete !== 'current-password');
-      for (const p of (targets.length ? targets : ctx.passwords)) setValue(p, password);
+      const fields = targets.length ? targets : ctx.passwords;
+      // Champ limité par le site (maxlength) : le mot de passe tiré au hasard est coupé à cette longueur, le même partout,
+      // pour que le coffre enregistre exactement ce que le site reçoit.
+      const limit = Math.min(...fields.map((p) => (p.maxLength > 0 ? p.maxLength : Infinity)));
+      const value = Number.isFinite(limit) && limit >= 8 ? password.slice(0, limit) : password;
+      for (const p of fields) setValue(p, value);
     } else {
       if (ctx.user && username) setValue(ctx.user, username);
       if (ctx.passwords[0]) setValue(ctx.passwords[0], password);

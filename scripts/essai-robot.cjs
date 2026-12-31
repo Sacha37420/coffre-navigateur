@@ -145,7 +145,7 @@ document.getElementById('go').onclick = async () => {
     x = await run('/ok');
     check('réussite : nouveau mot de passe enregistré, ancien dans l\'historique',
       /changé sur le site/.test(x.r) && x.e.password === site.current && x.e.password !== 'ancien-mdp'
-      && x.e.previous_passwords?.[0]?.password === 'ancien-mdp' && x.e.password.length === 20, x.r + x.err);
+      && x.e.previous_passwords?.[0]?.password === 'ancien-mdp' && x.e.password.length === 50, x.r + x.err);
     invariant('réussite', x.e);
     check('réussite : l\'âge du mot de passe repart à « récent »', (await p.textContent('#list button:has-text("Faux site") .age')).startsWith('récent'));
 

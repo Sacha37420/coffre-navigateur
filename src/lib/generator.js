@@ -8,7 +8,7 @@ export const CLASSES = {
 };
 const AMBIGUOUS = new Set('Il1O0o|`\'"');
 
-export const DEFAULTS = { length: 20, lower: true, upper: true, digits: true, symbols: true, avoidAmbiguous: true };
+export const DEFAULTS = { length: 50, lower: true, upper: true, digits: true, symbols: true, avoidAmbiguous: true };
 
 function randomIndex(n) {
   // Rejet pour éviter le biais du modulo.

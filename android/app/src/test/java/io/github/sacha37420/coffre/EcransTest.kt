@@ -132,7 +132,7 @@ class EcransTest {
         a.coffre.vault.lock(); a.coffre.vault.unlock(phrase)
         val b = Robolectric.buildActivity(MainActivity::class.java).setup().get()
         val pwd = b.v<TextView>(R.id.password).text.toString()
-        assertEquals(20, pwd.length)
+        assertEquals(50, pwd.length)
         b.v<Button>(R.id.copy).performClick()
         val clip = b.getSystemService(android.content.ClipboardManager::class.java).primaryClip!!
         assertEquals(pwd, clip.getItemAt(0).text.toString())

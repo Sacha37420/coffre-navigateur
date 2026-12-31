@@ -71,7 +71,7 @@ const saved = (page) => page.waitForFunction(() => document.querySelector('#stat
     await p.fill('#f-username', 'client42');
     await p.click('#gen');
     const generated = await p.inputValue('#f-password');
-    check('générateur : 20 caractères, affiché', generated.length === 20 && (await p.getAttribute('#f-password', 'type')) === 'text');
+    check('générateur : 50 caractères, affiché', generated.length === 50 && (await p.getAttribute('#f-password', 'type')) === 'text');
     await p.click('#save');
     await saved(p);
 

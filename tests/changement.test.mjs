@@ -26,7 +26,7 @@ test('réglages : origine exacte de l\'entrée, chemins requis, longueur bornée
 test('mot de passe généré dans les contraintes du site', () => {
   assert.equal(newPasswordFor({ max_length: 12, symbols: false }).length, 12);
   assert.match(newPasswordFor({ max_length: 12, symbols: false }), /^[A-Za-z0-9]+$/);
-  assert.equal(newPasswordFor({ max_length: null }).length, 20);
+  assert.equal(newPasswordFor({ max_length: null }).length, 50);
 });
 
 test('réussite : le nouveau devient courant, l\'ancien est gardé, l\'âge repart', () => {

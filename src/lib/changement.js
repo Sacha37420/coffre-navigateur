@@ -50,9 +50,9 @@ export function cleanChange(entry, cfg) {
   };
 }
 
-/** Nouveau mot de passe dans les contraintes du site (20 caractères, ou moins si le site l'exige). */
+/** Nouveau mot de passe dans les contraintes du site (50 caractères, ou moins si le site l'exige). */
 export function newPasswordFor(change) {
-  return generatePassword({ length: Math.min(20, change.max_length ?? 20), symbols: change.symbols !== false });
+  return generatePassword({ length: Math.min(50, change.max_length ?? 50), symbols: change.symbols !== false });
 }
 
 function withStamp(entry, patch, now) {

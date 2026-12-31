@@ -82,7 +82,7 @@ class EntreesTest {
         f.findViewById<EditText>(R.id.f_identifiant).setText("1234567890123")
         f.findViewById<Button>(R.id.f_generer).performClick()
         val generated = f.findViewById<EditText>(R.id.f_mdp).text.toString()
-        assertEquals(20, generated.length)
+        assertEquals(50, generated.length)
         assertTrue("un mot de passe généré s'affiche", f.findViewById<EditText>(R.id.f_mdp).isRevealed())
         f.findViewById<Button>(R.id.f_enregistrer).performClick()
         assertTrue(f.isFinishing)

@@ -16,7 +16,7 @@ object Generator {
     private val random = SecureRandom()
 
     data class Options(
-        val length: Int = 20,
+        val length: Int = 50,
         val lower: Boolean = true,
         val upper: Boolean = true,
         val digits: Boolean = true,

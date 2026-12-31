@@ -377,12 +377,31 @@ seulement (sous-domaine et domaine piégé refusés), chemins requis, longueur b
 contraintes ; réussite (nouveau courant, ancien dans l'historique, âge à « récent ») ; erreur et abandon (ancien gardé) ;
 doute (les deux gardés, l'utilisateur tranche) ; historique borné à 5 ; pierre tombale qui efface tout) ; `npm run essai`
 dont **assistant 21/21** contre un faux site : page modifiée et longueur limitée ⇒ rien tapé ni envoyé ; redirection vers
-un autre site ⇒ refus avant tout changement ; refus du site ⇒ ancien gardé ; réussite ⇒ nouveau de 20 caractères,
+un autre site ⇒ refus avant tout changement ; refus du site ⇒ ancien gardé ; réussite ⇒ nouveau de 20 caractères (50 depuis le lot 19),
 ancien dans l'historique ; site muet ⇒ « à vérifier », le menu du site propose les deux, « Le nouveau fonctionne » le
 promeut ; mode « apprendre » ⇒ chemin `//*[@id="old"]` enregistré, le clic n'agit pas sur la page ; **après chaque cas,
 le mot de passe que le site connaît est dans le coffre**. Défaut trouvé et corrigé : l'erreur « redirection » était
 effacée par le rechargement de la fiche. Android : `:core:test` 69/69, `:app:testDebugUnitTest` 24/24, `lintDebug` 0
 erreur. Non essayé : sur de vrais sites (pages en plusieurs étapes, double authentification, cadres d'autres sites).
+
+## Lot 19 — Mots de passe générés de 50 caractères   ·   statut : livré
+**Objectif :** tout mot de passe proposé ou renouvelé fait 50 caractères par défaut (générateur de l'extension et de
+l'application, proposition sur les formulaires d'inscription, assistant de changement).
+**Décision du propriétaire (2026-12-31) :** 50 caractères par défaut, pour la création comme pour le renouvellement.
+**Tâches :**
+- [x] Longueur par défaut 50 (JS et Kotlin), curseurs de la popup et de l'application à 50
+- [x] Assistant de changement : 50, ou la longueur maximale réglée pour le site si elle est plus courte
+- [x] Formulaire d'inscription dont le champ limite la longueur (`maxlength`) : le mot de passe tiré est coupé à cette
+  longueur, le même dans tous les champs, pour que le coffre enregistre exactement ce que le site reçoit
+**Tests à passer avant de clore le lot :**
+- [x] `npm test`, `npm run essai` (générateur à 50, champs d'inscription à 50, champ limité à 32 ⇒ 32 partout, assistant à 50)
+- [x] Android : tests JVM et d'écrans (générateur à 50)
+**Vérifié le :** 2026-12-31 — `npm test` 103/103 ; `npm run essai` : création 25/25, synchronisation 18/18, entrées
+33/33 (générateur à 50), préremplissage 34/34 (champs d'inscription à 50 ; champ `maxlength="32"` ⇒ 32 caractères,
+identiques dans les deux champs), parité 19/19, rotation 29/29, assistant 21/21 (nouveau de 50 caractères ; `maxlength`
+plus court ⇒ arrêt avant de taper, inchangé) ; Android : `:core:test` 69/69, `:app:testDebugUnitTest` 24/24 (générateur
+à 50), `lintDebug` 0 erreur. Limite : sur Android, la saisie automatique ne connaît pas la longueur maximale du champ ;
+c'est la valeur réellement saisie qui est proposée à l'enregistrement.
 
 ## Application Android (`android/`)
 
