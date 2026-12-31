@@ -571,3 +571,8 @@ appareil en retard ⇒ récupération par la phrase, session du lab gardée ; co
 rotation forcée ailleurs ⇒ réimport, ancienne phrase refusée ; renouvellement depuis l'écran ; renouvellement mensuel au
 déverrouillage) ; `assembleDebug` ; `lintDebug` 0 erreur ; aucun paquet `androidx` dans l'APK (`apkanalyzer`). Non essayé :
 sur un téléphone réel.
+
+**À surveiller (2026-12-31) :** `RotationEcransTest` a dépassé son délai deux fois sur les machines de publication de
+GitHub (une fois chacun de ses deux tests), sans jamais échouer en local (10 s par passage). Le délai est passé à 3 min,
+chaque attente dit son numéro, et le journal affiche désormais le message complet : au prochain échec, on saura quelle
+étape attend. Publication 0.11.0 passée au troisième essai (un essai perdu aussi sur un téléchargement Maven refusé).
