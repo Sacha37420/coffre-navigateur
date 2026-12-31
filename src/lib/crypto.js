@@ -12,6 +12,10 @@ export const KEY_FORMAT = 'coffre-navigateur/cle';
 export const ENTRY_FORMAT = 'coffre-navigateur/entree';
 export const VAULT_FORMAT = 'coffre-navigateur/coffre';
 export const VERSION = 1;
+export const PASSAGE_FORMAT = 'coffre-navigateur/passage';
+export const PREVIOUS_FORMAT = 'coffre-navigateur/precedente';
+export const ROTATION_DAYS = 30;
+export const ROTATION_MODES = Object.freeze(['douce', 'forcee']);
 export const MIN_ITERATIONS = 600_000;
 export const MIN_PASSPHRASE = 12;
 
@@ -20,7 +24,7 @@ const enc = new TextEncoder();
 const dec = new TextDecoder('utf-8', { fatal: true });
 
 export class CoffreError extends Error {
-  /** @param {'format'|'phrase_courte'|'phrase_ou_fichier'|'autre_cle'|'entree_alteree'|'aucun_coffre'|'autre_coffre_installe'|'reglage'|'connexion'|'connexion_requise'|'acces_refuse'|'reseau'|'session'|'serveur'} code */
+  /** @param {'rotation_douce'|'rotation_forcee'|'format'|'phrase_courte'|'phrase_ou_fichier'|'autre_cle'|'entree_alteree'|'aucun_coffre'|'autre_coffre_installe'|'reglage'|'connexion'|'connexion_requise'|'acces_refuse'|'reseau'|'session'|'serveur'} code */
   constructor(code, message) {
     super(message);
     this.name = 'CoffreError';
@@ -242,4 +246,181 @@ export async function decryptEntry(key, keyId, envelope) {
 /** Descripteur public déposé à côté des entrées (docs/FORMAT.md §4). */
 export function vaultDescriptor(keyFile) {
   return { format: VAULT_FORMAT, version: VERSION, key_id: keyFile.key_id, created: keyFile.created };
+}
+
+// ---------- Rotation de la clé (docs/FORMAT.md §8) ----------
+
+const ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{3})?Z$/;
+const B64U_RE = /^[A-Za-z0-9_-]+$/;
+
+function isoField(obj, name) {
+  if (typeof obj?.[name] !== 'string' || !ISO_RE.test(obj[name])) {
+    throw new CoffreError('format', `Champ « ${name} » invalide.`);
+  }
+  return obj[name];
+}
+
+function idField(obj, name) {
+  bytesField(obj, name, 16);
+  if (!B64U_RE.test(obj[name])) throw new CoffreError('format', `Champ « ${name} » invalide.`);
+  return obj[name];
+}
+
+function sealAad(d) {
+  return enc.encode([VAULT_FORMAT, 2, d.key_id, d.created, d.generation, d.rotated, d.mode,
+    d.previous.key_id, d.previous.iv, d.previous.wrapped].join('|'));
+}
+
+const previousAad = (keyId, prevId, generation) => enc.encode(`${PREVIOUS_FORMAT}|2|${keyId}|${prevId}|${generation}`);
+const passageAad = (p) => enc.encode(`${PASSAGE_FORMAT}|1|${p.from}|${p.to}|${p.generation}|${p.expires}`);
+
+/**
+ * Lit un descripteur du serveur (§4 ou §8.1) ; erreur fixe s'il n'est pas conforme.
+ * Rend l'objet tel quel, avec `generation` (0 pour un descripteur v1).
+ */
+export function parseDescriptor(text) {
+  let d;
+  try { d = typeof text === 'string' ? JSON.parse(text) : text; } catch { d = null; }
+  if (!d || typeof d !== 'object' || d.format !== VAULT_FORMAT) {
+    throw new CoffreError('serveur', 'Le dossier coffre/ du lab contient un fichier inattendu.');
+  }
+  try {
+    if (d.version === 1) {
+      idField(d, 'key_id');
+      return { ...d, generation: 0 };
+    }
+    if (d.version !== 2) throw new CoffreError('format', 'Version de format non prise en charge.');
+    idField(d, 'key_id');
+    isoField(d, 'created');
+    isoField(d, 'rotated');
+    if (!Number.isInteger(d.generation) || d.generation < 1 || d.generation > 1_000_000) {
+      throw new CoffreError('format', 'Champ « generation » invalide.');
+    }
+    if (!ROTATION_MODES.includes(d.mode)) throw new CoffreError('format', 'Champ « mode » invalide.');
+    idField(d.previous ?? {}, 'key_id');
+    bytesField(d.previous, 'iv', 12);
+    bytesField(d.previous, 'wrapped', 48);
+    bytesField(d.seal ?? {}, 'iv', 12);
+    bytesField(d.seal, 'tag', 16);
+    if (d.previous.key_id === d.key_id) throw new CoffreError('format', 'Descripteur incohérent.');
+    return d;
+  } catch {
+    throw new CoffreError('serveur', 'Le descripteur du coffre sur le lab est illisible ou altéré.');
+  }
+}
+
+/** Le sceau du descripteur v2 se vérifie-t-il avec cette clé ? (v1 : rien à vérifier.) */
+export async function verifyDescriptor(key, d) {
+  if (d.version === 1) return;
+  try {
+    await subtle.decrypt(
+      { name: 'AES-GCM', iv: fromB64u(d.seal.iv), additionalData: sealAad(d) }, key, fromB64u(d.seal.tag),
+    );
+  } catch {
+    throw new CoffreError('serveur', 'Le descripteur du coffre sur le lab est illisible ou altéré.');
+  }
+}
+
+/** Clé précédente (non extractible) d'un descripteur v2, ouverte par la clé en service. */
+export async function openPrevious(key, d) {
+  try {
+    const raw = new Uint8Array(await subtle.decrypt(
+      { name: 'AES-GCM', iv: fromB64u(d.previous.iv), additionalData: previousAad(d.key_id, d.previous.key_id, d.generation) },
+      key, fromB64u(d.previous.wrapped),
+    ));
+    try { return { keyId: d.previous.key_id, key: await importVaultKey(raw) }; } finally { raw.fill(0); }
+  } catch {
+    throw new CoffreError('serveur', 'Le descripteur du coffre sur le lab est illisible ou altéré.');
+  }
+}
+
+/** Lit un passage (§8.2) ; erreur fixe s'il n'est pas conforme. */
+export function parsePassage(text) {
+  let p;
+  try { p = typeof text === 'string' ? JSON.parse(text) : text; } catch { p = null; }
+  try {
+    if (!p || p.format !== PASSAGE_FORMAT || p.version !== 1) throw new Error();
+    idField(p, 'from');
+    idField(p, 'to');
+    isoField(p, 'created');
+    isoField(p, 'expires');
+    if (!Number.isInteger(p.generation) || p.generation < 1) throw new Error();
+    bytesField(p, 'iv', 12);
+    bytesField(p, 'wrapped', 48);
+    return p;
+  } catch {
+    throw new CoffreError('serveur', 'Le fichier de passage du lab est illisible ou altéré.');
+  }
+}
+
+/** Le passage est-il encore valable à cette date ? */
+export const passageOpen = (p, now = new Date()) => now.getTime() < Date.parse(p.expires);
+
+/**
+ * Ouvre un passage avec la clé précédente : rend la nouvelle clé **brute**, seulement pour en faire aussitôt un
+ * fichier de clé (l'appelant l'efface). Refuse un passage échu ou qui ne part pas de cette clé.
+ */
+export async function openPassage(oldKey, oldKeyId, p, now = new Date()) {
+  if (p.from !== oldKeyId) throw new CoffreError('rotation_forcee', 'Le passage ne part pas de la clé de cet appareil.');
+  if (!passageOpen(p, now)) throw new CoffreError('rotation_forcee', 'La période de transition est terminée.');
+  try {
+    return new Uint8Array(await subtle.decrypt(
+      { name: 'AES-GCM', iv: fromB64u(p.iv), additionalData: passageAad(p) }, oldKey, fromB64u(p.wrapped),
+    ));
+  } catch {
+    throw new CoffreError('serveur', 'Le fichier de passage du lab est illisible ou altéré.');
+  }
+}
+
+/** Fichier de clé v1 pour une clé brute donnée (rotation, récupération). */
+export async function keyFileFor(raw, keyId, passphrase, created, iterations = MIN_ITERATIONS) {
+  checkPassphrase(passphrase);
+  return {
+    format: KEY_FORMAT, version: VERSION, key_id: keyId, created, ...(await wrap(raw, keyId, passphrase, iterations)),
+  };
+}
+
+/**
+ * Prépare une rotation (§8.4, étape 2). `oldRaw` : clé actuelle brute (effacée par l'appelant).
+ * Rend { keyFile, keyId, key, raw, descriptor, passage } ; `passage` est nul en rotation forcée. `raw` (nouvelle
+ * clé brute) ne sert qu'à ouvrir la session : l'appelant l'efface.
+ */
+export async function createRotation({ oldRaw, oldKeyId, generation, mode, passphrase, now = new Date(), days = ROTATION_DAYS }) {
+  if (!ROTATION_MODES.includes(mode)) throw new CoffreError('format', 'Mode de rotation inconnu.');
+  if (!Number.isInteger(generation) || generation < 0) throw new CoffreError('format', 'Génération invalide.');
+  checkPassphrase(passphrase);
+  const raw = random(32);
+  try {
+    const keyId = toB64u(random(16));
+    const key = await importVaultKey(raw);
+    const created = now.toISOString();
+    const keyFile = await keyFileFor(raw, keyId, passphrase, created);
+    const next = generation + 1;
+    const piv = random(12);
+    const wrapped = await subtle.encrypt(
+      { name: 'AES-GCM', iv: piv, additionalData: previousAad(keyId, oldKeyId, next) }, key, oldRaw,
+    );
+    const descriptor = {
+      format: VAULT_FORMAT, version: 2, key_id: keyId, created, generation: next, rotated: created, mode,
+      previous: { key_id: oldKeyId, iv: toB64u(piv), wrapped: toB64u(wrapped) },
+    };
+    const siv = random(12);
+    const tag = await subtle.encrypt({ name: 'AES-GCM', iv: siv, additionalData: sealAad(descriptor) }, key, new Uint8Array(0));
+    descriptor.seal = { iv: toB64u(siv), tag: toB64u(tag) };
+    let passage = null;
+    if (mode === 'douce') {
+      const oldKey = await importVaultKey(oldRaw);
+      passage = {
+        format: PASSAGE_FORMAT, version: 1, from: oldKeyId, to: keyId, generation: next, created,
+        expires: new Date(now.getTime() + days * 86_400_000).toISOString(),
+      };
+      const iv = random(12);
+      passage.iv = toB64u(iv);
+      passage.wrapped = toB64u(await subtle.encrypt({ name: 'AES-GCM', iv, additionalData: passageAad(passage) }, oldKey, raw));
+    }
+    return { keyFile, keyId, key, raw, descriptor, passage };
+  } catch (e) {
+    raw.fill(0);
+    throw e;
+  }
 }

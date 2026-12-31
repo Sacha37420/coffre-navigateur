@@ -1,10 +1,13 @@
 // Cache local des enveloppes et synchronisation avec storage (docs/FORMAT.md §3-4).
 // storage.local ne contient que des enveloppes chiffrées et de l'état de suivi, jamais de clair.
-import { CoffreError, decryptEntry, encryptEntry } from './crypto.js';
+import {
+  CoffreError, decryptEntry, encryptEntry, openPrevious, parseDescriptor, parsePassage, passageOpen, verifyDescriptor,
+} from './crypto.js';
 
 export const DIR = 'coffre/v1';
 export const ENTRIES_PREFIX = `${DIR}/entrees/`;
 export const DESCRIPTOR_PATH = `${DIR}/coffre.json`;
+export const PASSAGE_PATH = `${DIR}/passage.json`;
 export const K_ENVELOPES = 'entrees';
 export const K_TRACK = 'suivi';
 const PATH_RE = /^coffre\/v1\/entrees\/([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\.bin$/;
@@ -60,32 +63,84 @@ export function createEntryStore(local) {
   };
 }
 
-async function readEnvelope(text, key, keyId, expectedId) {
+async function readEnvelope(text, keys, expectedId) {
   const env = JSON.parse(text);
   if (env?.id !== expectedId) throw new CoffreError('entree_alteree', 'Entrée illisible ou altérée.');
-  return { env, entry: await decryptEntry(key, keyId, env) };
+  const k = keys.find((x) => x && x.keyId === env.key_id);
+  if (!k) throw new CoffreError('autre_cle', 'Cette entrée appartient à un autre coffre.');
+  return { env, entry: await decryptEntry(k.key, k.keyId, env), current: k === keys[0] };
+}
+
+/** Génération retenue pour la clé de l'appareil (docs/FORMAT.md §8.5). */
+export function localGeneration(keyId, lineage, descriptor) {
+  return Math.max(
+    lineage?.key_id === keyId ? lineage.generation : 0,
+    descriptor?.key_id === keyId ? (descriptor.generation ?? 0) : 0,
+  );
 }
 
 /**
- * Un passage de synchronisation. Rend un compte rendu chiffré (nombres seulement).
- * @param {{ store, client, ns: string, key: CryptoKey, keyId: string, descriptor: object }} p
+ * Descripteur du serveur, confronté à la clé de l'appareil (docs/FORMAT.md §8.3). Rend
+ * { descriptor } si l'appareil est à jour, { rotation: { descriptor, passage } } s'il est en retard (rien
+ * n'a été écrit), ou lève une erreur.
  */
-export async function synchronize({ store, client, ns, key, keyId, descriptor }) {
-  const report = { received: 0, sent: 0, restored: 0, ignored: 0 };
-
-  const remoteDesc = await client.read(ns, DESCRIPTOR_PATH);
-  if (remoteDesc === null) {
+async function checkDescriptor({ client, ns, key, keyId, descriptor, generation, now }) {
+  const text = await client.read(ns, DESCRIPTOR_PATH);
+  if (text === null) {
     await client.write(ns, DESCRIPTOR_PATH, JSON.stringify(descriptor));
-  } else {
-    let d;
-    try { d = JSON.parse(remoteDesc); } catch { d = null; }
-    if (!d || d.format !== 'coffre-navigateur/coffre') {
-      throw new CoffreError('serveur', 'Le dossier coffre/ du lab contient un fichier inattendu.');
-    }
-    if (d.key_id !== keyId) {
-      throw new CoffreError('autre_cle', 'Le coffre enregistré sur le lab a été créé avec un autre fichier de clé.');
-    }
+    return { descriptor: parseDescriptor(descriptor) };
   }
+  const d = parseDescriptor(text);
+  if (d.key_id !== keyId) {
+    if (d.version === 2 && d.generation > generation) {
+      // Coffre renouvelé depuis la clé de cet appareil : en retard d'une génération et passage valable ⇒ récupérable.
+      let passage = null;
+      if (d.mode === 'douce' && d.previous.key_id === keyId && d.generation === generation + 1) {
+        const pt = await client.read(ns, PASSAGE_PATH);
+        let p = null;
+        try { p = pt === null ? null : parsePassage(pt); } catch { p = null; }
+        if (p && p.from === keyId && p.to === d.key_id && p.generation === d.generation && passageOpen(p, now)) passage = p;
+      }
+      return { rotation: { descriptor: d, passage } };
+    }
+    throw new CoffreError('autre_cle', 'Le coffre enregistré sur le lab utilise une autre clé que cet appareil : '
+      + 'réimportez le fichier de clé depuis un appareil à jour.');
+  }
+  await verifyDescriptor(key, d);
+  if (d.generation < generation) {
+    throw new CoffreError('serveur', 'Le lab présente une ancienne version du coffre : synchronisation refusée.');
+  }
+  return { descriptor: d };
+}
+
+/** Passage laissé sur le serveur, vu par un appareil à jour : supprimé à échéance, signalé s'il est inattendu. */
+async function tidyPassage({ client, ns, keyId, d, now }) {
+  if (d.version !== 2) return false;
+  const pt = await client.read(ns, PASSAGE_PATH);
+  if (pt === null) return false;
+  let p = null;
+  try { p = parsePassage(pt); } catch { p = null; }
+  const expected = p && d.mode === 'douce' && p.to === keyId && p.from === d.previous.key_id && p.generation === d.generation;
+  if (expected && passageOpen(p, now)) return false;
+  await client.remove(ns, PASSAGE_PATH);
+  return !expected;
+}
+
+/**
+ * Un passage de synchronisation. Rend un compte rendu (nombres seulement), plus `descriptor` (vérifié, à retenir),
+ * ou `rotation` si l'appareil n'est plus à jour : dans ce cas rien n'a été écrit sur le serveur.
+ * @param {{ store, client, ns: string, key: CryptoKey, keyId: string, descriptor: object, lineage?: object, now?: Date }} p
+ */
+export async function synchronize({ store, client, ns, key, keyId, descriptor, lineage = null, now = new Date() }) {
+  const report = { received: 0, sent: 0, restored: 0, ignored: 0 };
+  const generation = localGeneration(keyId, lineage, descriptor);
+
+  const checked = await checkDescriptor({ client, ns, key, keyId, descriptor, generation, now });
+  if (checked.rotation) return { ...report, rotation: checked.rotation };
+  const d = checked.descriptor;
+  const previous = d.version === 2 ? await openPrevious(key, d) : null;
+  if (await tidyPassage({ client, ns, keyId, d, now })) report.alert = 'passage_suspect';
+  const keys = [{ key, keyId }, previous];
 
   const remote = new Map();
   for (const f of await client.list(ns, ENTRIES_PREFIX)) {
@@ -102,18 +157,19 @@ export async function synchronize({ store, client, ns, key, keyId, descriptor })
       const text = await client.read(ns, entryPath(id));
       if (text === null) continue;
       let r;
-      try { r = await readEnvelope(text, key, keyId, id); } catch { report.ignored++; continue; }
+      try { r = await readEnvelope(text, keys, id); } catch { report.ignored++; continue; }
       let l = null;
       if (st.envelopes[id]) {
         try { l = await decryptEntry(key, keyId, st.envelopes[id]); } catch { l = null; }
       }
       if (!l || r.entry.updated > l.updated) {
-        st.envelopes[id] = r.env;
-        st.track[id] = { seen: rUpdated, dirty: false };
+        // Restée sous la clé précédente : rechiffrée par la clé en service, et renvoyée.
+        st.envelopes[id] = r.current ? r.env : await encryptEntry(key, keyId, r.entry);
+        st.track[id] = { seen: rUpdated, dirty: !r.current };
         report.received++;
       } else {
-        // Même version : rien à faire. Version locale plus récente : elle repart.
-        st.track[id] = { seen: rUpdated, dirty: r.entry.updated !== l.updated || !!t?.dirty };
+        // Même version : rien à faire. Version locale plus récente, ou serveur sous l'ancienne clé : elle repart.
+        st.track[id] = { seen: rUpdated, dirty: r.entry.updated !== l.updated || !r.current || !!t?.dirty };
       }
     }
 
@@ -137,5 +193,5 @@ export async function synchronize({ store, client, ns, key, keyId, descriptor })
   } finally {
     await store.save(st);
   }
-  return report;
+  return { ...report, descriptor: d };
 }

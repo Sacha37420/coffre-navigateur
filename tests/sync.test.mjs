@@ -6,6 +6,7 @@ import { createEntryStore, synchronize, DESCRIPTOR_PATH, entryPath } from '../sr
 import { editEntry, newEntry, tombstone } from '../src/lib/entries.js';
 import { fakeStorage, memArea } from './fakes.mjs';
 
+const counts = ({ received, sent, restored, ignored }) => ({ received, sent, restored, ignored });
 const v = await createVault('cheval agrafe batterie correcte');
 const descriptor = vaultDescriptor(v.keyFile);
 
@@ -22,7 +23,7 @@ test('premier passage : descripteur déposé, entrée envoyée chiffrée', async
   const e = newEntry({ name: 'Banque', origins: ['banque.fr'], password: 'TrèsSecret' });
   await A.put(e);
   const r = await A.sync();
-  assert.deepEqual(r, { received: 0, sent: 1, restored: 0, ignored: 0 });
+  assert.deepEqual(counts(r), { received: 0, sent: 1, restored: 0, ignored: 0 });
   assert.deepEqual(JSON.parse(server.files.get(`moi/${DESCRIPTOR_PATH}`).text), descriptor);
   const stored = server.files.get(`moi/${entryPath(e.id)}`).text;
   assert.ok(!stored.includes('TrèsSecret') && !stored.includes('Banque') && !stored.includes('banque'));
@@ -38,7 +39,7 @@ test('une entrée créée sur A apparaît sur B ; un second passage ne refait ri
   assert.equal((await B.sync()).received, 1);
   assert.deepEqual(await B.all(), [e]);
   server.calls.length = 0;
-  assert.deepEqual(await B.sync(), { received: 0, sent: 0, restored: 0, ignored: 0 });
+  assert.deepEqual(counts(await B.sync()), { received: 0, sent: 0, restored: 0, ignored: 0 });
   assert.ok(!server.calls.some(([op, p]) => op === 'read' && p !== DESCRIPTOR_PATH), 'rien relu si rien n\'a changé');
 });
 

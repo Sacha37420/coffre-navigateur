@@ -255,6 +255,40 @@ fausse refusée, même `key_id`, autre emballage, fichier local inchangé, votre
 phrase l'ouvre et reçoit les entrées du lab). Défaut de test corrigé : `waitForFunction` avec une fonction async
 n'attendait rien. Non essayés : Edge réel, le vrai lab (en attente de l'origine de l'extension dans Keycloak).
 
+## Lot 14 — Rotation de la clé du coffre (format v2, extension)   ·   statut : en cours
+**Objectif :** renouveler la clé du coffre. Rotation **douce** : les appareils en retard récupèrent la nouvelle clé
+pendant une période de transition, sans qu'elle soit jamais lisible par le serveur. Rotation **forcée** (fuite) :
+aucun passage par le serveur, chaque appareil réimporte le nouveau fichier de clé depuis une clé USB.
+**Décisions du propriétaire (2026-12-31) :** solution « clé suivante chiffrée par la précédente » pour la rotation
+douce, et rotation forcée sans passage par le serveur ; **une seule clé par utilisateur** : un appareil incohérent
+avec le serveur ne crée ni ne dépose jamais rien, il prévient que l'appareil n'est plus à jour, puis récupère la
+nouvelle clé s'il est dans la période de transition, sinon refuse la synchronisation et explique qu'il faut
+réimporter le fichier de clé depuis un appareil à jour.
+**Tâches :**
+- [ ] `docs/FORMAT.md` : descripteur v2 (génération, mode, clé précédente chiffrée par la nouvelle, sceau),
+  fichier de passage `coffre/v1/passage.json` (nouvelle clé chiffrée par l'ancienne, échéance), état local
+  (`lignee`, `descripteur`, `rotation_en_cours`, `rotation_recue`) ; le fichier de clé et les enveloppes restent v1
+- [ ] Chiffrement : création d'une rotation, sceau du descripteur, ouverture du passage et de la clé précédente
+- [ ] Synchronisation : descripteur scellé vérifié ; génération jamais en recul (ancienne version servie refusée) ;
+  entrées restées sous la clé précédente relues puis rechiffrées et renvoyées ; passage supprimé à échéance ;
+  passage inattendu (rotation forcée, ou vers une autre clé) supprimé et signalé ; appareil en retard : aucune écriture
+- [ ] Rotation depuis la page du coffre : synchronisation complète d'abord, phrase confirmée ; douce (même phrase,
+  période de 30 jours) ou forcée (nouvelle phrase obligatoire, liste des gestes après une fuite : fermer les
+  sessions du lab, changer les mots de passe des sites) ; reprise automatique si elle est interrompue ;
+  enregistrement du nouveau fichier de clé imposé
+- [ ] Appareil en retard : avertissement clair ; dans la période, nouvelle clé récupérée avec la phrase (au
+  déverrouillage ou par un bouton), modifications locales rechiffrées ; hors période ou rotation forcée,
+  synchronisation refusée et import du nouveau fichier depuis un appareil à jour, modifications locales gardées
+- [ ] Jetons du lab rescellés sous la nouvelle clé ; index des sites refait
+- [ ] Vecteurs croisés v2 (`tests/vecteurs/v2.json`) lus par l'extension et par Android
+**Tests à passer avant de clore le lot :**
+- [ ] Tests unitaires : rotation douce A→B, B en retard récupère la clé dans la période, après échéance refuse ;
+  rotation forcée : B refuse, n'écrit rien, import du nouveau fichier ⇒ modifications locales gardées ; rotation
+  interrompue reprise ; descripteur altéré, ancien descripteur servi, passage vers une autre clé ⇒ refus ou alerte ;
+  entrées restées sous l'ancienne clé rechiffrées ; jamais deux clés sur le serveur
+- [ ] Essai Chromium : deux profils, rotation douce puis forcée contre le faux lab
+**Vérifié le :** —
+
 ## Application Android (`android/`)
 
 Décision du propriétaire (2026-11-21) : une application Android complète, parce que Chrome pour
@@ -419,8 +453,20 @@ de Chrome, guide ouvert une fois après l'import, déverrouillage pour enregistr
   secrets, tests JVM et d'écrans, `assembleRelease`, `lintRelease`, `coffre-android.apk` et empreinte du certificat
   dans les notes de la Release ; clé effacée du runner
 - [x] README : lien `coffre-android.apk` et installation pas à pas
-- [ ] Clé de publication créée par le propriétaire, mise dans les secrets, son empreinte ajoutée à `assetlinks.json` (hôte)
-- [ ] Publication 0.5.0
+- [x] Clé de publication créée (2026-12-30), mise dans les secrets, son empreinte ajoutée à `assetlinks.json` (hôte)
+- [x] Publication 0.8.1 : APK signée par la clé de publication (empreinte `d5e199…290b26` relevée par apksigner)
 **Tests à passer avant de clore le lot :**
 - [x] `assembleRelease` + `lintRelease` avec une clé jetable : APK signée, version 0.5.0 / 500, non débogable
 - [ ] Installation réelle depuis le lien du README, puis mise à jour par-dessus
+
+## Lot 15 — Android : rotation de la clé, export du fichier de clé   ·   statut : à faire
+**Objectif :** même comportement que l'extension (lot 14), à l'identique du format v2 ; l'application sait
+enregistrer une copie de son fichier de clé, pour réimporter la clé sur un appareil en retard.
+**Tâches :**
+- [ ] `android/core` : descripteur v2, passage, sceau, détection du retard, rechiffrement, à l'identique du JS
+- [ ] Écrans : renouveler la clé (douce, forcée), appareil en retard (récupérer ou réimporter), enregistrer une
+  copie du fichier de clé (sélecteur de fichiers du système, aucune permission)
+**Tests à passer avant de clore le lot :**
+- [ ] Tests JVM : mêmes cas que le lot 14 ; vecteurs v2 vérifiés dans les deux sens
+- [ ] Tests d'écrans (Robolectric) : rotation, appareil en retard, export
+**Vérifié le :** —

@@ -155,6 +155,28 @@ export function createVaultState({ local, session, now = () => Date.now(), sched
       return next;
     },
 
+    /**
+     * Remplace la clé de l'appareil (rotation, récupération, réimport — docs/FORMAT.md §8) : nouveau fichier de
+     * clé et `extra` (valeur `null` = effacer) écrits ensemble, puis session ouverte sur la nouvelle clé. `raw` est
+     * effacé.
+     */
+    async replaceKey(keyFile, raw, extra = {}) {
+      try {
+        const set = { [K_FILE]: keyFile };
+        const del = [];
+        for (const [k, v] of Object.entries(extra)) {
+          if (v === null) del.push(k);
+          else set[k] = v;
+        }
+        if (local.setMany) await local.setMany(set);
+        else for (const [k, v] of Object.entries(set)) await local.set(k, v);
+        for (const k of del) await local.remove(k);
+        await startSession(keyFile.key_id, raw);
+      } finally {
+        raw.fill(0);
+      }
+    },
+
     /** Retire le coffre de ce navigateur (le fichier sur USB n'est pas touché). */
     async forget() {
       await lock();

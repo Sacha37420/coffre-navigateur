@@ -12,6 +12,8 @@ export function area(storageArea) {
   return {
     get: async (k) => (await storageArea.get(k))[k],
     set: (k, v) => storageArea.set({ [k]: v }),
+    /** Plusieurs clés en une seule écriture. */
+    setMany: (obj) => storageArea.set(obj),
     remove: (k) => storageArea.remove(k),
   };
 }

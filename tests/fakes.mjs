@@ -6,6 +6,7 @@ export function memArea() {
     get: async (k) => structuredClone(m.get(k)),
     set: async (k, v) => { m.set(k, structuredClone(v)); },
     remove: async (k) => { m.delete(k); },
+    setMany: async (obj) => { for (const [k, v] of Object.entries(obj)) m.set(k, structuredClone(v)); },
   };
 }
 
