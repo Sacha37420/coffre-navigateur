@@ -107,6 +107,7 @@ class FicheActivity : Activity() {
                 sb.append(" (").append(if (since != null) getString(R.string.age_fiche,
                     DateFormat.getDateInstance(DateFormat.SHORT).format(Date.from(Instant.parse(since)))) else getString(R.string.age_fiche_inconnue)).append(")")
             }
+            if (it.optString("pending_state") == "a_verifier") sb.append("\n").append(getString(R.string.changement_a_verifier))
             Solidite.rateAll(coffre.vault.peekKey()?.let { k -> coffre.entries.decryptAll(k).first } ?: listOf(it), coffre.commonPasswords)[it.optString("id")]?.let { s ->
                 sb.append("\n")
                 EntreesActivity.appendStrength(sb, s, this)

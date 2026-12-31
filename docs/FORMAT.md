@@ -83,6 +83,14 @@ Contenu déchiffré :
   pas le recopie sans le mettre à jour. Sert à l'âge affiché du mot de passe : moins de 30 jours « récent », moins d'un
   an « à surveiller », au-delà « à changer ». Absent ou illisible (entrée enregistrée avant la 0.10.0) : « date
   inconnue », à remplacer en priorité — la date de création de l'entrée ne dit rien de l'âge du mot de passe.
+- Assistant de changement (lot 17, ajoutés le 2026-12-31, tous facultatifs) :
+  - `change` : `{ url, old, new, submit, success, errors, max_length, symbols }` — page de changement (sur une origine
+    **exacte** de l'entrée), listes de chemins XPath (ancien mot de passe ; nouveau et sa confirmation ; déclencheurs ;
+    éléments de réussite ; éléments d'erreur), longueur maximale acceptée (8 à 128, ou `null`) et symboles acceptés ;
+  - `pending_password`, `pending_since`, `pending_state` (`en_cours` | `a_verifier`) : nouveau mot de passe enregistré
+    **avant** toute action sur le site ; retiré après une erreur, promu en `password` après une réussite ;
+  - `previous_passwords` : `[{ password, until }]`, les 5 derniers mots de passe remplacés par l'assistant.
+  Une version qui ne les connaît pas les recopie tels quels ; une pierre tombale les efface.
 - `origins` : origines **exactes** (schéma + hôte + port). Le préremplissage n'est proposé que sur
   une origine listée, jamais sur un domaine « ressemblant ».
 - Suppression = entrée gardée avec `deleted: true` et ses champs secrets vidés (pierre tombale),

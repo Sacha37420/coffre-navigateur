@@ -4,6 +4,7 @@ import { editEntry, hostOf, newEntry, searchEntries, tombstone, passwordAge, age
 import { api, ask, entryStore, extensionVault } from '../lib/extension.js';
 import { generatePassword } from '../lib/generator.js';
 import { LEVEL_LABELS, loadCommon, rateAll, REASONS } from '../lib/solidite.js';
+import { setChange } from '../lib/changement.js';
 import { copySecret } from '../ui/clipboard.js';
 
 const vault = extensionVault();
@@ -169,6 +170,7 @@ function select(id) {
   $('form-title').textContent = e ? e.name : 'Nouvelle entrée';
   $('delete').hidden = !e;
   fill(e);
+  fillRobot(e);
   $('form').hidden = false;
   $('empty-detail').hidden = true;
   renderList();
@@ -180,6 +182,7 @@ function closeForm() {
   selected = null;
   dirty = false;
   $('form').hidden = true;
+  $('robot').hidden = true;
   $('empty-detail').hidden = false;
   fill(null);
   renderList();
@@ -253,6 +256,118 @@ async function copy(id, what) {
     await copySecret(v);
     status(`${what} copié. Le presse-papiers sera vidé dans 30 s si cette page reste ouverte.`);
   } catch { fail(new CoffreError('format', 'Copie refusée par le navigateur.')); }
+}
+
+
+// ---------- Changer le mot de passe sur le site (lot 17) ----------
+const PATHS = [
+  ['old', 'Ancien mot de passe', 'le champ « mot de passe actuel »'],
+  ['new', 'Nouveau mot de passe (et sa confirmation)', 'le champ « nouveau mot de passe » (puis, au besoin, sa confirmation)'],
+  ['submit', 'Déclencheur', 'le bouton qui valide le changement'],
+  ['success', 'Réussite (facultatif mais conseillé)', 'le message de réussite (une fois le changement fait)'],
+  ['errors', 'Erreurs (facultatif)', 'un message d\u2019erreur du site'],
+];
+$('r-paths').replaceChildren(...PATHS.map(([k, label]) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'field r-path';
+  const lab = document.createElement('label');
+  lab.htmlFor = `r-${k}`;
+  lab.textContent = label;
+  const ta = Object.assign(document.createElement('textarea'), { id: `r-${k}`, rows: 2, spellcheck: false });
+  const b = Object.assign(document.createElement('button'), { type: 'button', id: `r-learn-${k}`, textContent: 'Apprendre' });
+  const row = document.createElement('span');
+  row.className = 'with-buttons';
+  row.append(ta, b);
+  wrap.append(lab, row);
+  return wrap;
+}));
+
+function fillRobot(e) {
+  $('robot').hidden = !e;
+  $('r-result').textContent = '';
+  if (!e) return;
+  $('robot-pending').hidden = e.pending_state !== 'a_verifier';
+  const c = e.change;
+  $('robot-details').open = !!c || e.pending_state === 'a_verifier';
+  $('r-url').value = c?.url ?? (e.origins?.[0] ? `${e.origins[0]}/.well-known/change-password` : '');
+  for (const [k] of PATHS) $(`r-${k}`).value = (c?.[k] ?? []).join('\n');
+  $('r-max').value = c?.max_length ?? '';
+  $('r-symbols').checked = c ? c.symbols !== false : true;
+}
+
+const robotConfig = () => ({
+  url: $('r-url').value, old: $('r-old').value, new: $('r-new').value, submit: $('r-submit').value,
+  success: $('r-success').value, errors: $('r-errors').value, max_length: $('r-max').value, symbols: $('r-symbols').checked,
+});
+
+/** L'autorisation sur le site est demandée tout de suite, dans le clic (exigence des navigateurs). */
+function grantSite() {
+  let origin;
+  try { origin = new URL($('r-url').value).origin; } catch { return Promise.reject(new CoffreError('format', 'Adresse de la page de changement invalide.')); }
+  return api.permissions.request({ origins: [`${origin}/*`] }).then((ok) => {
+    if (!ok) throw new CoffreError('reglage', 'Sans cette autorisation, l\u2019extension ne peut pas agir sur la page du site.');
+  });
+}
+
+async function saveRobot() {
+  const k = await vault.key();
+  if (!k) throw new CoffreError('aucun_coffre', 'Le coffre s\'est verrouillé : déverrouillez-le.');
+  const e = entries.find((x) => x.id === selected);
+  const next = setChange(e, robotConfig());
+  await store.put(k.key, k.keyId, next);
+  return next;
+}
+
+async function reloadAndSelect(id) {
+  await load();
+  dirty = false;
+  if (entries.some((x) => x.id === id && !x.deleted)) select(id);
+}
+
+$('r-save').addEventListener('click', async () => {
+  clearError();
+  try { await saveRobot(); status('Réglages de changement enregistrés.'); await reloadAndSelect(selected); syncSoon(); } catch (e) { fail(e); }
+});
+$('r-open').addEventListener('click', () => {
+  clearError();
+  grantSite().then(() => ask('robot:ouvrir', { id: selected, url: $('r-url').value })).catch(fail);
+});
+for (const [k, , what] of PATHS) {
+  $(`r-learn-${k}`).addEventListener('click', () => {
+    clearError();
+    const id = selected;
+    grantSite().then(() => ask('robot:apprendre', { id, url: $('r-url').value, label: what })).then(({ xpath }) => {
+      if (!xpath) return;
+      const ta = $(`r-${k}`);
+      ta.value = k === 'new' || k === 'errors' || k === 'success' ? [ta.value.trim(), xpath].filter(Boolean).join('\n') : xpath;
+      window.focus();
+    }).catch(fail);
+  });
+}
+$('r-go').addEventListener('click', () => {
+  clearError();
+  const id = selected;
+  const name = entries.find((x) => x.id === id)?.name ?? '';
+  grantSite().then(async () => {
+    if (!confirm(`Changer le mot de passe de « ${name} » sur le site, maintenant ? Restez connecté au site, et laissez l'onglet ouvert jusqu'au résultat.`)) return;
+    await saveRobot();
+    $('r-busy').hidden = false;
+    try {
+      const r = await ask('robot:changer', { id });
+      await reloadAndSelect(id);
+      $('r-result').className = r.result === 'ok' ? 'alert ok' : r.result === 'a_verifier' ? 'alert warn' : 'alert danger';
+      $('r-result').textContent = r.message;
+    } finally {
+      $('r-busy').hidden = true;
+    }
+  }).catch(async (e) => { await reloadAndSelect(id).catch(() => {}); fail(e); }); // recharger efface l'erreur : l'afficher après
+});
+for (const [btn, which] of [['robot-new-ok', 'nouveau'], ['robot-old-ok', 'ancien']]) {
+  $(btn).addEventListener('click', async () => {
+    clearError();
+    const id = selected;
+    try { await ask('robot:resoudre', { id, which }); await reloadAndSelect(id); status(which === 'nouveau' ? 'Nouveau mot de passe confirmé.' : 'Ancien mot de passe gardé.'); } catch (e) { fail(e); }
+  });
 }
 
 $('q').addEventListener('input', renderList);

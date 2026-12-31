@@ -173,4 +173,6 @@
     <string name="force_tres_faible">%1$d mot(s) de passe très faible(s) : courants, proches d\'un mot de passe courant, trop courts ou réutilisés. À remplacer d\'abord.</string>
     <string name="force_reutilise">%1$d utilisé(s) (ou presque) pour plusieurs comptes : une seule fuite les ouvre tous.</string>
     <string name="force_pourquoi">Solidité estimée sur ce téléphone, avec une liste de 100 000 mots de passe courants intégrée à l\'application : rien n\'est envoyé.</string>
+    <!-- Assistant de changement (lot 17, extension) -->
+    <string name="changement_a_verifier">Changement de mot de passe à vérifier : il a été lancé depuis l\'extension, sur l\'ordinateur, sans confirmation nette du site. Le mot de passe affiché ici reste l\'ancien tant que vous n\'avez pas tranché dans l\'extension.</string>
 </resources>

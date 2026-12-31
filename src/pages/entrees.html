@@ -101,6 +101,41 @@
         </div>
         <p id="meta" class="muted"></p>
       </form>
+
+      <section id="robot" class="card" hidden aria-label="Changer le mot de passe sur le site">
+        <div id="robot-pending" class="alert warn" hidden>
+          <p><strong>Changement de mot de passe à vérifier.</strong> Le site n'a pas confirmé clairement : les deux mots de
+            passe sont gardés. Connectez-vous au site (le menu du coffre y propose l'ancien et le nouveau), puis dites
+            lequel fonctionne.</p>
+          <div class="actions">
+            <button type="button" class="primary" id="robot-new-ok">Le nouveau fonctionne</button>
+            <button type="button" id="robot-old-ok">L'ancien fonctionne</button>
+          </div>
+        </div>
+        <details id="robot-details">
+          <summary>Changer le mot de passe sur le site</summary>
+          <p class="muted">L'extension ouvre la page de changement du site, où vous devez être connecté, et y remplace
+            le mot de passe par un nouveau, tiré au hasard. Le nouveau est enregistré dans le coffre <strong>avant</strong>
+            toute action ; rien n'est envoyé si un élément manque, est en double, caché ou du mauvais type, ou si le site
+            limite la longueur ; l'ancien n'est remplacé qu'après une réussite nette, et reste dans l'historique.</p>
+          <label class="field"><span>Page de changement du mot de passe</span>
+            <span class="with-buttons"><input type="url" id="r-url" spellcheck="false" placeholder="https://exemple.fr/.well-known/change-password">
+              <button type="button" id="r-open">Ouvrir la page</button></span></label>
+          <p class="muted">Chemins XPath, un par ligne. « Apprendre » : cliquez ensuite sur l'élément, dans l'onglet du site.</p>
+          <div id="r-paths"></div>
+          <div class="row-fields">
+            <label class="field"><span>Longueur maximale acceptée par le site (facultatif)</span>
+              <input type="number" id="r-max" min="8" max="128" inputmode="numeric"></label>
+            <label class="check"><input type="checkbox" id="r-symbols" checked><span>Le site accepte les symboles</span></label>
+          </div>
+          <div class="actions">
+            <button type="button" id="r-save">Enregistrer les réglages</button>
+            <button type="button" class="primary" id="r-go">Changer le mot de passe maintenant</button>
+          </div>
+          <p class="muted" id="r-busy" hidden>Changement en cours dans l'onglet du site… (jusqu'à une minute)</p>
+          <p id="r-result" role="status" aria-live="polite"></p>
+        </details>
+      </section>
     </section>
   </div>
 </main>

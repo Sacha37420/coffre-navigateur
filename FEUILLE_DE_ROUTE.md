@@ -353,26 +353,36 @@ fiche, **aucune requête hors de l'extension pendant l'évaluation**) ; Android 
 3/3 : vecteurs de l'extension, mêmes niveaux, raisons, diversité et réutilisation), `:app:testDebugUnitTest` 24/24 (liste
 lue depuis le paquet, pastilles, bandeau, fiche), `assembleDebug`, `lintDebug` 0 erreur.
 
-## Lot 17 — Assistant de changement de mot de passe (extension)   ·   statut : à faire
+## Lot 17 — Assistant de changement de mot de passe (extension)   ·   statut : livré
 **Objectif :** changer le mot de passe d'un site depuis l'extension, sur la page de changement du site, ouverte dans un
 onglet, lancé par un clic, sans jamais pouvoir perdre ni le nouveau ni l'ancien mot de passe.
 **Décisions du propriétaire (2026-12-31) :** réglages par site (page de changement, listes de XPath : ancien mot de passe,
 nouveau mot de passe, déclencheurs, éléments de validation) ; priorité absolue : aucun changement « foireux ».
 **Tâches :**
-- [ ] `docs/FORMAT.md` §3 : champs facultatifs `change` (réglages), `pending_*` (changement en cours ou à vérifier),
+- [x] `docs/FORMAT.md` §3 : champs facultatifs `change` (réglages), `pending_*` (changement en cours ou à vérifier),
   `previous_passwords` (anciens mots de passe gardés)
-- [ ] Déroulement : nouveau mot de passe enregistré « en cours » avant toute action ; origine exacte ; chaque XPath
+- [x] Déroulement : nouveau mot de passe enregistré « en cours » avant toute action ; origine exacte ; chaque XPath
   désigne un seul élément visible du bon type ; relecture des champs (mot de passe tronqué ⇒ arrêt) ; un seul
   déclenchement ; réussite ⇒ nouveau courant, ancien gardé ; erreur ⇒ ancien gardé ; doute ⇒ « à vérifier », les deux
   gardés, choix de l'utilisateur
-- [ ] Mode « apprendre » : cliquer les champs et boutons sur la page du site pour enregistrer les XPath
-- [ ] Contraintes du site pour le générateur (longueur maximale, symboles)
-- [ ] Android : affiche un changement « à vérifier » (le changement lui-même reste dans l'extension)
+- [x] Mode « apprendre » : cliquer les champs et boutons sur la page du site pour enregistrer les XPath
+- [x] Contraintes du site pour le générateur (longueur maximale, symboles)
+- [x] Android : affiche un changement « à vérifier » (le changement lui-même reste dans l'extension)
 **Tests à passer avant de clore le lot :**
-- [ ] Tests unitaires : états du changement, conservation des mots de passe, contraintes du générateur
-- [ ] Essai Chromium contre de fausses pages : réussite, refus, mot de passe tronqué, page modifiée, aucune réponse,
+- [x] Tests unitaires : états du changement, conservation des mots de passe, contraintes du générateur
+- [x] Essai Chromium contre de fausses pages : réussite, refus, mot de passe tronqué, page modifiée, aucune réponse,
   autre site ; jamais de mot de passe perdu
-**Vérifié le :** —
+**Vérifié le :** 2026-12-31 — `npm test` 101/101 (dont `tests/changement.test.mjs` 6/6 : réglages sur origine exacte
+seulement (sous-domaine et domaine piégé refusés), chemins requis, longueur bornée ; mot de passe généré dans les
+contraintes ; réussite (nouveau courant, ancien dans l'historique, âge à « récent ») ; erreur et abandon (ancien gardé) ;
+doute (les deux gardés, l'utilisateur tranche) ; historique borné à 5 ; pierre tombale qui efface tout) ; `npm run essai`
+dont **assistant 21/21** contre un faux site : page modifiée et longueur limitée ⇒ rien tapé ni envoyé ; redirection vers
+un autre site ⇒ refus avant tout changement ; refus du site ⇒ ancien gardé ; réussite ⇒ nouveau de 20 caractères,
+ancien dans l'historique ; site muet ⇒ « à vérifier », le menu du site propose les deux, « Le nouveau fonctionne » le
+promeut ; mode « apprendre » ⇒ chemin `//*[@id="old"]` enregistré, le clic n'agit pas sur la page ; **après chaque cas,
+le mot de passe que le site connaît est dans le coffre**. Défaut trouvé et corrigé : l'erreur « redirection » était
+effacée par le rechargement de la fiche. Android : `:core:test` 69/69, `:app:testDebugUnitTest` 24/24, `lintDebug` 0
+erreur. Non essayé : sur de vrais sites (pages en plusieurs étapes, double authentification, cadres d'autres sites).
 
 ## Application Android (`android/`)
 

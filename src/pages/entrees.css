@@ -39,3 +39,9 @@ input[type=search] { min-height: 44px; width: 100%; padding: 8px 10px; border-ra
 .force.tres_faible { color: var(--danger); }
 #strength-summary details { margin-top: 6px; }
 #strength-summary summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* Assistant de changement (lot 17) */
+#robot summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.r-path textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 13px; }
+.row-fields { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: end; }
+.with-buttons textarea { flex: 1; min-width: 0; }

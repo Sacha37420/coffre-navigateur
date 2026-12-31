@@ -224,6 +224,28 @@
       lab, puis changez les mots de passe des sites importants.</p>
   </section>
 
+  <section id="solidite">
+    <h2>6 quater. Solidité et changement des mots de passe</h2>
+    <p>Dans « Mes mots de passe », chaque compte affiche sa <strong>solidité</strong> (très faible, faible, correct,
+      fort) et son <strong>âge</strong>. La solidité est calculée sur l'ordinateur, avec une liste de 100 000 mots de
+      passe courants intégrée à l'extension : <strong>rien n'est envoyé</strong>. Sont très faibles : les mots de passe
+      courants ou presque (majuscules, chiffres ou symboles ajoutés, @ pour a…), trop courts, en suite (azerty, 123456),
+      ou réutilisés pour un autre compte. Remplacez d'abord ceux-là.</p>
+    <h3>Changer le mot de passe sur le site, depuis la fiche</h3>
+    <ol>
+      <li>Ouvrez la fiche du compte, section « Changer le mot de passe sur le site ». Indiquez la page de changement du
+        site (l'adresse proposée, <code>/.well-known/change-password</code>, marche sur beaucoup de sites).</li>
+      <li>Pour chaque élément (mot de passe actuel, nouveau et sa confirmation, bouton de validation, message de
+        réussite), cliquez « Apprendre », puis cliquez sur l'élément dans l'onglet du site. Ou écrivez son chemin XPath.</li>
+      <li>Si le site limite la longueur ou refuse les symboles, indiquez-le.</li>
+      <li>Connecté au site, cliquez « Changer le mot de passe maintenant », et laissez l'onglet ouvert.</li>
+    </ol>
+    <p>Le nouveau mot de passe est enregistré dans le coffre <strong>avant</strong> toute action. Rien n'est envoyé si un
+      élément manque, est en double, caché ou du mauvais type, ou si le site limite la longueur. L'ancien n'est remplacé
+      qu'après un message de réussite, et reste dans l'historique. Sans confirmation nette, les deux sont gardés : le
+      menu du site propose alors l'ancien et le nouveau, et vous dites dans la fiche lequel fonctionne.</p>
+  </section>
+
   <section id="perte">
     <h2>7. J'ai perdu une clé USB / ma phrase de passe</h2>
     <dl>

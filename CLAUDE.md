@@ -43,6 +43,11 @@ Même discipline que le lab : écrire le lot dans `FEUILLE_DE_ROUTE.md` avant de
   il signale des champs et une soumission, et reçoit un remplissage pour sa propre origine, revérifiée.
   L'origine d'une demande est toujours celle de l'onglet vue par le processus de fond (`sender.tab`),
   jamais une valeur envoyée par la page. Pas de `postMessage` entre le cadre de l'extension et la page.
+- Assistant de changement de mot de passe (lot 17) : seul le processus de fond agit, par `scripting.executeScript` dans
+  le cadre principal d'un onglet **ouvert par l'extension** dont l'origine est revérifiée (exacte, celle de l'entrée)
+  juste avant ; il n'y passe que l'ancien et le nouveau mot de passe de cette entrée. Le nouveau est enregistré
+  « en cours » avant toute action, l'ancien n'est remplacé qu'après une réussite nette ; en cas de doute, les deux sont
+  gardés. Jamais de nouvelle tentative automatique, jamais plusieurs sites d'un coup.
 - Interface : tokens CSS (aucune couleur en dur hors des `:root`), cibles de 44 px minimum.
 
 ## Lab
