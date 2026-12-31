@@ -132,6 +132,48 @@
 
   <!-- ===== Déverrouillé ===== -->
   <section id="view-deverrouille" hidden>
+    <div class="card" id="late-card" hidden>
+      <h2>Cet appareil n'est plus à jour</h2>
+      <div class="alert danger"><p id="late-text"></p></div>
+      <div id="late-adopt" hidden>
+        <p>La nouvelle clé est disponible pour cet appareil pendant la période de transition. Elle ne passe jamais en
+          clair par le lab : elle y est chiffrée par votre ancienne clé.</p>
+        <label class="field"><span>Votre phrase de passe</span>
+          <input type="password" id="late-pass" autocomplete="current-password"></label>
+        <div class="actions"><button class="primary" id="late-adopt-go" type="button">Récupérer la nouvelle clé</button></div>
+        <p class="muted" id="late-busy" hidden>Récupération… (quelques secondes)</p>
+      </div>
+      <div id="late-import" hidden>
+        <p>La synchronisation avec le lab est arrêtée jusqu'à ce que cet appareil ait la clé en service. Elle ne
+          transite jamais par le lab : il faut la recopier depuis un appareil à jour.</p>
+        <ol>
+          <li>Sur un appareil à jour (une extension ou l'application connectée qui synchronise sans erreur), ouvrez
+            le coffre et choisissez <strong>« Refaire une copie du fichier de clé »</strong> : enregistrez-la sur une clé USB.</li>
+          <li>Branchez la clé USB ici, choisissez ce fichier ci-dessous et tapez la phrase de passe de ce fichier.</li>
+          <li>Effacez ensuite la copie de la clé USB si elle ne vous sert pas de sauvegarde.</li>
+        </ol>
+        <label class="field"><span>Nouveau fichier de clé</span>
+          <input type="file" id="late-file" accept=".coffre-cle,application/json"></label>
+        <label class="field"><span>Sa phrase de passe</span>
+          <input type="password" id="late-file-pass" autocomplete="current-password"></label>
+        <div class="actions"><button class="primary" id="late-import-go" type="button">Importer le nouveau fichier de clé</button></div>
+        <p class="muted" id="late-import-busy" hidden>Import… (quelques secondes)</p>
+      </div>
+    </div>
+
+    <div class="card" id="backup-card" hidden>
+      <h2>Nouvelle clé : enregistrez le nouveau fichier de clé</h2>
+      <div class="alert warn">
+        <p>La clé du coffre a changé. <strong>Vos anciens fichiers de clé et copies partageables n'ouvrent plus le
+          coffre.</strong> Enregistrez le nouveau fichier sur vos clés USB (sauvegarde comprise), puis effacez les
+          anciens.</p>
+      </div>
+      <div class="actions">
+        <button id="b-save-picker" type="button" class="primary" hidden>Enregistrer sur la clé USB…</button>
+        <button id="b-save-download" type="button">Télécharger le nouveau fichier de clé</button>
+        <button id="b-done" type="button">C'est fait</button>
+      </div>
+    </div>
     <div class="card" id="setup-card">
       <h2>Mise en route</h2>
       <p class="muted">Trois réglages, une seule fois, pour que l'extension fasse tout ce que fait l'application du téléphone.</p>
@@ -249,6 +291,40 @@
       <label class="field"><span>Retapez la nouvelle phrase</span><input type="password" id="p-new2" autocomplete="new-password"></label>
       <div class="actions"><button id="p-go" type="button">Changer la phrase de passe</button></div>
       <p id="p-result" aria-live="polite"></p>
+    </div>
+
+    <div class="card" id="rotate-card">
+      <h3>Renouveler la clé du coffre</h3>
+      <p>Remplace la clé qui chiffre tous vos mots de passe par une nouvelle. Il n'y a jamais qu'une clé en service :
+        un appareil qui a l'ancienne s'arrête de synchroniser jusqu'à ce qu'il ait la nouvelle.</p>
+      <p id="r-offline" class="alert warn" hidden>Connectez-vous d'abord au lab : le renouvellement se fait avec lui.</p>
+      <fieldset class="field">
+        <legend>Pourquoi renouveler ?</legend>
+        <label class="check"><input type="radio" name="r-mode" value="douce" checked>
+          <span><strong>Renouvellement ordinaire.</strong> Pendant 30 jours, vos autres appareils récupèrent la nouvelle
+            clé tout seuls (avec votre phrase de passe), sans clé USB. Même phrase de passe.</span></label>
+        <label class="check"><input type="radio" name="r-mode" value="forcee">
+          <span><strong>Après une fuite</strong> (fichier de clé ou phrase de passe perdu, volé ou vu par quelqu'un).
+            La nouvelle clé ne passe pas par le lab : chaque appareil devra réimporter le nouveau fichier par clé USB.
+            Nouvelle phrase de passe obligatoire.</span></label>
+      </fieldset>
+      <div id="r-leak" class="alert danger" hidden>
+        <p>Après une fuite, faites aussi, sans attendre :</p>
+        <ol>
+          <li>fermez toutes vos sessions du lab et changez le mot de passe de votre compte du lab (sinon, quelqu'un qui
+            a l'ancienne clé et votre compte pourrait tromper un appareil resté en arrière) ;</li>
+          <li>changez les mots de passe des sites importants : ce qui a pu être lu avant le renouvellement reste lu.</li>
+        </ol>
+      </div>
+      <label class="field"><span>Votre phrase de passe actuelle</span><input type="password" id="r-old" autocomplete="current-password"></label>
+      <div id="r-new" hidden>
+        <label class="field"><span>Nouvelle phrase de passe</span><input type="password" id="r-new1" autocomplete="new-password"></label>
+        <p class="strength" id="r-strength" aria-live="polite"></p>
+        <label class="field"><span>Retapez-la</span><input type="password" id="r-new2" autocomplete="new-password"></label>
+      </div>
+      <div class="actions"><button id="r-go" type="button">Renouveler la clé</button></div>
+      <p class="muted" id="r-busy" hidden>Renouvellement… (quelques secondes)</p>
+      <p id="r-result" aria-live="polite"></p>
     </div>
 
     <div class="card">

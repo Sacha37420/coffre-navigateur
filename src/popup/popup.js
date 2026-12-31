@@ -1,6 +1,6 @@
 import { CoffreError } from '../lib/crypto.js';
 import { hostOf, searchEntries } from '../lib/entries.js';
-import { api, ask, entryStore, extensionVault } from '../lib/extension.js';
+import { api, ask, entryStore, extensionVault, unlockAndCatchUp } from '../lib/extension.js';
 import { copySecret } from '../ui/clipboard.js';
 import { entropyBits, generatePassword } from '../lib/generator.js';
 
@@ -161,7 +161,7 @@ async function unlock() {
   $('v-error').hidden = true;
   $('v-unlock').disabled = true;
   try {
-    await vault.unlock($('v-pass').value);
+    await unlockAndCatchUp(vault, $('v-pass').value);
     $('v-pass').value = '';
     await refreshVault();
   } catch (e) {

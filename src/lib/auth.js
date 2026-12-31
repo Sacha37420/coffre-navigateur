@@ -119,10 +119,13 @@ export function createAuth({ local, session, identity, fetch: fetchFn, now = () 
       return !!t && (t.expires > now() || t.refreshExpires > now());
     },
 
-    /** Le coffre vient d'être (re)déverrouillé : scelle les jetons de la session s'ils ne le sont pas encore. */
+    /** Le coffre vient d'être (re)déverrouillé ou sa clé renouvelée : scelle les jetons de la session sous la clé actuelle. */
     async resealIfNeeded() {
       const t = await session.get(S_TOKENS);
-      if (t && !(await local.get(K_SEALED))) await seal(t);
+      const s = await local.get(K_SEALED);
+      const k = t && await vaultKey();
+      // Pas encore scellés, ou scellés sous une clé du coffre qui a été renouvelée.
+      if (k && (!s || s.key_id !== k.keyId)) await seal(t);
     },
 
     /** Jeton d'accès valable : en cache, rafraîchi, ou obtenu sans fenêtre (session Keycloak). */

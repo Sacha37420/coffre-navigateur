@@ -1,5 +1,6 @@
 // Branchement des modules sur les API du navigateur (Chrome, Edge, Firefox).
 import { createAuth } from './auth.js';
+import { createRotationManager } from './rotation.js';
 import { createEntryStore } from './sync.js';
 import { createVaultState } from './vault-state.js';
 
@@ -32,6 +33,26 @@ export function extensionVault() {
 }
 
 export const entryStore = () => createEntryStore(localArea());
+
+export const extensionRotation = (vault = extensionVault()) =>
+  createRotationManager({ local: localArea(), vault, store: entryStore() });
+
+/**
+ * Déverrouille ; si la clé du coffre a été renouvelée ailleurs pendant la période de transition, la récupère avec
+ * la même phrase (docs/FORMAT.md §8.3). Rend vrai si la clé a changé.
+ */
+export async function unlockAndCatchUp(vault, passphrase) {
+  await vault.unlock(passphrase);
+  const rotation = extensionRotation(vault);
+  if (!(await rotation.state()).received?.passage) return false;
+  try {
+    await rotation.adopt(passphrase);
+  } catch {
+    return false; // l'avertissement reste affiché sur la page du coffre
+  }
+  await ask('cle_changee').catch(() => {});
+  return true;
+}
 
 export function extensionAuth(vault = extensionVault()) {
   return createAuth({

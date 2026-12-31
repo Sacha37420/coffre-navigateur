@@ -1,5 +1,6 @@
 import { changePassphrase, CoffreError, createVault, MIN_PASSPHRASE, parseKeyFile } from '../lib/crypto.js';
-import { api, ask, extensionVault, keyFileName } from '../lib/extension.js';
+import { api, ask, extensionRotation, extensionVault, keyFileName, unlockAndCatchUp } from '../lib/extension.js';
+import { lateMessage } from '../lib/rotation.js';
 import { labEndpoints, normalizeLabUrl } from '../lib/lab-config.js';
 import DEFAULTS from '../defaults.js';
 
@@ -8,6 +9,7 @@ import { passphraseStrength } from '../lib/strength.js';
 import { AUTO_LOCK_CHOICES, sameKeyFile } from '../lib/vault-state.js';
 
 const vault = extensionVault();
+const rotation = extensionRotation(vault);
 const $ = (id) => document.getElementById(id);
 const VIEWS = ['aucun', 'create-1', 'create-2', 'create-3', 'import', 'verrouille', 'deverrouille'];
 
@@ -92,7 +94,7 @@ async function refresh() {
     $('d-autolock').value = String(autoLockMinutes);
   }
   show(st.state);
-  if (st.state === 'deverrouille') { await refreshLab(); await refreshPrefill(); await refreshSetup(); }
+  if (st.state === 'deverrouille') { await refreshRotation(); await refreshLab(); await refreshPrefill(); await refreshSetup(); }
 }
 
 // ---------- Mise en route (comme l'écran « Saisie automatique » de l'application) ----------
@@ -280,7 +282,7 @@ $('i-go').addEventListener('click', async () => {
 // ---------- Verrouillé ----------
 async function unlock() {
   try {
-    await busy('u-busy', () => vault.unlock($('u-pass').value));
+    await busy('u-busy', () => unlockAndCatchUp(vault, $('u-pass').value));
     $('u-pass').value = '';
     await refresh();
   } catch (e) { fail(e); }
@@ -348,6 +350,99 @@ $('p-go').addEventListener('click', async () => {
       + '(bouton ci-dessus « Refaire une copie »), puis effacez les anciens fichiers.';
     await saveKeyFile(next, false);
   } catch (e) { fail(e); }
+});
+
+
+// ---------- Rotation de la clé (docs/FORMAT.md §8) ----------
+async function refreshRotation() {
+  const r = await rotation.state();
+  const e = await ask('etat');
+  const online = !!(e.lab?.origin && e.lab.username && e.connected);
+  $('late-card').hidden = !r.received;
+  if (r.received) {
+    $('late-text').textContent = lateMessage(r.received);
+    $('late-adopt').hidden = !r.received.passage;
+    $('late-import').hidden = !!r.received.passage;
+  }
+  $('backup-card').hidden = !r.backup;
+  $('rotate-card').hidden = !!r.received;
+  $('r-offline').hidden = online;
+  $('r-go').disabled = !online || !!r.pending;
+}
+
+function rotationMode() {
+  return document.querySelector('input[name="r-mode"]:checked')?.value === 'forcee' ? 'forcee' : 'douce';
+}
+for (const el of document.querySelectorAll('input[name="r-mode"]')) {
+  el.addEventListener('change', () => {
+    const forced = rotationMode() === 'forcee';
+    $('r-new').hidden = !forced;
+    $('r-leak').hidden = !forced;
+    $('r-go').className = forced ? 'danger' : '';
+  });
+}
+strengthOn('r-new1', 'r-strength');
+
+$('r-go').addEventListener('click', async () => {
+  $('r-result').textContent = '';
+  try {
+    const mode = rotationMode();
+    const old = $('r-old').value;
+    let next;
+    if (mode === 'forcee') {
+      next = $('r-new1').value;
+      checkNewPassphrase(next, $('r-new2').value);
+      if (next.normalize('NFC') === old.normalize('NFC')) {
+        throw new CoffreError('phrase_courte', 'Après une fuite, choisissez une phrase différente de l\'actuelle.');
+      }
+    }
+    const question = mode === 'forcee'
+      ? 'Renouveler la clé après une fuite ? Chacun de vos autres appareils devra réimporter le nouveau fichier par clé USB.'
+      : 'Renouveler la clé du coffre ? Vos autres appareils la récupéreront dans les 30 jours avec votre phrase de passe.';
+    if (!confirm(question)) return;
+    await busy('r-busy', async () => {
+      // Tout ce que le lab connaît doit être ici avant de changer de clé.
+      const s = await ask('synchroniser');
+      if (s.skipped) throw new CoffreError('connexion_requise', 'Connectez-vous d\'abord au lab : le renouvellement se fait avec lui.');
+      await rotation.start({ mode, passphrase: old, newPassphrase: next });
+      await ask('cle_changee');
+    });
+    $('r-old').value = $('r-new1').value = $('r-new2').value = '';
+    $('r-result').className = 'alert ok';
+    $('r-result').textContent = 'Clé renouvelée. Enregistrez maintenant le nouveau fichier de clé (carte en haut de la page).';
+    await refresh();
+    window.scrollTo(0, 0);
+  } catch (e) { fail(e); }
+});
+
+$('late-adopt-go').addEventListener('click', async () => {
+  try {
+    await busy('late-busy', () => rotation.adopt($('late-pass').value));
+    $('late-pass').value = '';
+    await ask('cle_changee');
+    await refresh();
+  } catch (e) { fail(e); }
+});
+
+$('late-import-go').addEventListener('click', async () => {
+  try {
+    const keyFile = await readFileInput('late-file');
+    const { lost } = await busy('late-import-busy', () => rotation.importKey(keyFile, $('late-file-pass').value));
+    $('late-file-pass').value = '';
+    $('late-file').value = '';
+    await ask('cle_changee');
+    await refresh();
+    if (lost) fail(new CoffreError('format', `${lost} modification(s) faite(s) sur cet appareil n'ont pas pu être reprises.`));
+  } catch (e) { fail(e); }
+});
+
+$('b-save-picker').hidden = !('showSaveFilePicker' in window);
+$('b-save-picker').addEventListener('click', async () => saveKeyFile(await vault.keyFile(), true).catch(fail));
+$('b-save-download').addEventListener('click', async () => saveKeyFile(await vault.keyFile(), false).catch(fail));
+$('b-done').addEventListener('click', async () => {
+  if (!confirm('Le nouveau fichier de clé est-il bien sur vos clés USB ? Les anciens n\'ouvrent plus le coffre.')) return;
+  await rotation.backedUp();
+  await refresh();
 });
 
 // Un autre onglet (ou l'alarme) peut changer l'état : on suit.

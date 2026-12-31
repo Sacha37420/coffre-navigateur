@@ -1,20 +1,21 @@
 // Processus de fond : verrouillage automatique, connexion au lab, synchronisation, préremplissage.
 // Pages de l'extension (dont ses cadres dans les sites) : tous les gestionnaires `handlers`.
 // Script de contenu : seulement `contentHandlers`, qui ne rendent jamais ni clé, ni liste, ni nom de compte.
-import { CoffreError, vaultDescriptor } from './lib/crypto.js';
+import { CoffreError } from './lib/crypto.js';
 import { editEntry, newEntry } from './lib/entries.js';
 import { generatePassword } from './lib/generator.js';
 import { allowedOrigin, entriesForOrigin, proposalFor, siteHash } from './lib/sites.js';
 import DEFAULTS from './defaults.js';
 import {
-  api, entryStore, extensionAuth, extensionVault, K_SYNC_STATUS, localArea, LOCK_ALARM, SYNC_ALARM,
+  api, entryStore, extensionAuth, extensionRotation, extensionVault, K_SYNC_STATUS, localArea, LOCK_ALARM, SYNC_ALARM,
 } from './lib/extension.js';
+import { K_BACKUP, K_DESCRIPTOR, K_LINEAGE, K_PENDING, K_RECEIVED, lateMessage } from './lib/rotation.js';
 import { createStorageClient } from './lib/storage-client.js';
-import { synchronize } from './lib/sync.js';
 
 const vault = extensionVault();
 const auth = extensionAuth(vault);
 const store = entryStore();
+const rotation = extensionRotation(vault);
 const local = localArea();
 
 const failure = (e) => ({
@@ -32,8 +33,9 @@ async function client() {
 }
 
 /** Un passage de synchronisation ; jamais deux à la fois. N'allonge pas le délai de verrouillage. */
-function runSync() {
-  return navigator.locks.request('coffre-synchro', { ifAvailable: true }, async (lock) => {
+function runSync({ wait = false } = {}) {
+  // `wait` : attendre la fin d'un passage déjà en cours puis en refaire un (après un changement de clé).
+  return navigator.locks.request('coffre-synchro', wait ? {} : { ifAvailable: true }, async (lock) => {
     if (!lock) return { ok: true, skipped: 'en_cours' };
     const k = await vault.peekKey();
     if (!k) return { ok: true, skipped: 'verrouille' };
@@ -41,11 +43,14 @@ function runSync() {
     if (!cfg?.origin || !cfg.username) return { ok: true, skipped: 'non_connecte' };
     let status;
     try {
-      const report = await synchronize({
-        store, client: await client(), ns: cfg.username, key: k.key, keyId: k.keyId,
-        descriptor: vaultDescriptor(await vault.keyFile()),
-      });
-      status = { at: Date.now(), ok: true, report };
+      const r = await rotation.sync({ client: await client(), ns: cfg.username });
+      if (r.skipped) return { ok: true, skipped: r.skipped };
+      if (r.rotation) {
+        status = { at: Date.now(), ok: false, code: r.rotation.passage ? 'rotation_douce' : 'rotation_forcee', message: lateMessage(r.rotation) };
+      } else {
+        const { received, sent, restored, ignored, alert } = r;
+        status = { at: Date.now(), ok: true, report: { received, sent, restored, ignored, ...(alert ? { alert } : {}) } };
+      }
     } catch (e) {
       status = { at: Date.now(), ...failure(e) };
     }
@@ -293,7 +298,14 @@ const handlers = {
     if (!r.ok) throw Object.assign(new CoffreError(r.code, r.message));
     return r;
   },
+  // ----- Rotation de la clé (la page fait le chiffrement elle-même ; ici : rescellement et synchronisation) -----
+  async cle_changee() {
+    await auth.resealIfNeeded();
+    await rebuildIndex();
+    return { sync: await runSync({ wait: true }) };
+  },
   async oublier_entrees() {
+    for (const k of [K_LINEAGE, K_DESCRIPTOR, K_PENDING, K_RECEIVED, K_BACKUP]) await local.remove(k);
     await auth.forget();
     await store.clear();
     await local.remove(K_SYNC_STATUS);

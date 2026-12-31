@@ -139,7 +139,7 @@ async function connect(p, lab) {
     await install(C.page);   // nouveau coffre, autre clé
     await connect(C, lab);
     await C.page.waitForFunction(() => document.querySelector('#l-sync-state').textContent.includes('échec'), null, { timeout: 20000 });
-    check('autre fichier de clé : synchronisation refusée', (await C.page.textContent('#l-sync-state')).includes('autre fichier de clé'));
+    check('autre fichier de clé : synchronisation refusée', (await C.page.textContent('#l-sync-state')).includes('autre clé que cet appareil'));
     check('…et rien n\'a été écrit sur le lab', lab.files.size === 2);
 
     // Déconnexion.
