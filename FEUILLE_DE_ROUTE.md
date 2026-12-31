@@ -322,6 +322,10 @@ pastilles et durées, « date de création à défaut » dans la fiche, nouveau 
 (dont l'âge : bandeau, pastilles, fiche), `assembleDebug`, `lintDebug` 0 erreur. Corrigés au passage : un test de rotation
 dépendait de l'heure du jour (coffre créé à l'heure réelle, horloge du test fixée), et un test de connexion Android
 cherchait « A1 » dans un texte en base64 (échec au hasard).
+**Complément du 2026-12-31 (0.10.1), demande du propriétaire :** un mot de passe enregistré avant la 0.10.0 (sans
+`password_changed`) n'emprunte plus la date de création : il est « date inconnue · à remplacer », compté en tête des mots
+de passe à remplacer en priorité. Vérifié : `npm test` 89/89, essai des entrées 28/28, `:core:test` 66/66,
+`:app:testDebugUnitTest` 23/23, `lintDebug` 0 erreur.
 
 ## Application Android (`android/`)
 

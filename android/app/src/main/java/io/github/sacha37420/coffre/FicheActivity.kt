@@ -102,8 +102,9 @@ class FicheActivity : Activity() {
             Entries.passwordAge(it)?.let { a ->
                 sb.append("\n")
                 EntreesActivity.appendAge(sb, a, this)
-                sb.append(" (").append(getString(R.string.age_fiche, DateFormat.getDateInstance(DateFormat.SHORT).format(Date.from(Instant.parse(a.since))),
-                    if (a.fallback) getString(R.string.age_defaut) else "")).append(")")
+                val since = a.since
+                sb.append(" (").append(if (since != null) getString(R.string.age_fiche,
+                    DateFormat.getDateInstance(DateFormat.SHORT).format(Date.from(Instant.parse(since)))) else getString(R.string.age_fiche_inconnue)).append(")")
             }
             sb
         } ?: ""

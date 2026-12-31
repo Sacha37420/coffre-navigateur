@@ -2,6 +2,7 @@ package io.github.sacha37420.coffre.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.json.JSONObject
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -31,13 +32,16 @@ class AgeTest {
         assertEquals(pw.getString("password_changed"), same.getString("password_changed"))
     }
 
-    @Test fun `entree sans le champ - date de creation, signalee`() {
+    @Test fun `entree sans le champ ou date illisible - date inconnue, a remplacer`() {
         val e = Entries.newEntry("Vieux", emptyList(), "", "x", now = t0)
         e.remove("password_changed")
-        e.put("updated", "2025-10-28T00:00:00.000Z")
-        val a = Entries.passwordAge(e, t0 + 400 * day)!!
-        assertEquals("ancien", a.level)
-        assertTrue(a.fallback)
+        val a = Entries.passwordAge(e, t0 + day)!!
+        assertEquals("inconnu", a.level)
+        assertNull(a.since)
+        assertEquals("date inconnue · à remplacer", Entries.ageBadgeText(a))
+        assertEquals("inconnu", Entries.passwordAge(JSONObject(e.toString()).put("password_changed", "pas une date"), t0)!!.level)
+        val replaced = Entries.withPassword(e, "neuf", now = t0 + 2 * day)
+        assertEquals("recent", Entries.passwordAge(replaced, t0 + 3 * day)!!.level)
     }
 
     @Test fun `pas d'age sans mot de passe ni pour une pierre tombale`() {

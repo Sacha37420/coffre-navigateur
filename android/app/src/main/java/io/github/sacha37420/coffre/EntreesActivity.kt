@@ -81,10 +81,12 @@ class EntreesActivity : Activity() {
         findViewById<TextView>(R.id.e_vide).visibility = if (total == 0) View.VISIBLE else View.GONE
         val ages = entries.mapNotNull { Entries.passwordAge(it) }
         val old = ages.count { it.level == "ancien" }
+        val unknown = ages.count { it.level == "inconnu" }
         val watch = ages.count { it.level == "surveiller" }
         findViewById<TextView>(R.id.e_age).apply {
-            visibility = if (old + watch > 0) View.VISIBLE else View.GONE
+            visibility = if (old + unknown + watch > 0) View.VISIBLE else View.GONE
             text = listOfNotNull(
+                if (unknown > 0) getString(R.string.age_inconnu, unknown) else null,
                 if (old > 0) getString(R.string.age_ancien, old) else null,
                 if (watch > 0) getString(R.string.age_surveiller, watch) else null,
                 getString(R.string.age_pourquoi)).joinToString("\n")
@@ -106,7 +108,7 @@ class EntreesActivity : Activity() {
         /** « ● à changer · changé il y a 2 ans » : pastille et libellé colorés, la couleur n'est jamais seule. */
         fun appendAge(sb: SpannableStringBuilder, a: Entries.Age, ctx: android.content.Context) {
             val start = sb.length
-            sb.append("● ${Entries.AGE_LABELS[a.level]} · changé ${Entries.ageText(a.days)}")
+            sb.append(if (a.level == "inconnu") "○ " else "● ").append(Entries.ageBadgeText(a))
             val color = when (a.level) { "recent" -> R.color.ok; "surveiller" -> R.color.warn; else -> R.color.danger }
             val c = ctx.getColor(color)
             sb.setSpan(ForegroundColorSpan(c), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

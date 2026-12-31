@@ -56,13 +56,14 @@ export const AGE_OLD_DAYS = 365;
 /**
  * Âge du mot de passe face au risque d'une ancienne copie du coffre volée puis cassée (docs/FORMAT.md §8.6) :
  * « recent » (moins de 30 jours), « surveiller » (moins d'un an), « ancien » (un an ou plus) ; null sans mot de passe.
- * Sans `password_changed` (entrée d'une version antérieure), la date de création : l'estimation la plus prudente.
+ * Sans `password_changed` (enregistré avant la version 0.10.0, ou date illisible) : « inconnu », à remplacer en priorité
+ * (la date de création de l'entrée ne dit rien de l'âge du mot de passe lui-même).
  */
 export function passwordAge(entry, now = Date.now()) {
   if (entry.deleted || !entry.password) return null;
-  const since = entry.password_changed || entry.created;
+  const since = entry.password_changed;
   const days = (now - Date.parse(since)) / 86_400_000;
-  if (!Number.isFinite(days)) return null;
+  if (!since || !Number.isFinite(days)) return { level: 'inconnu', since: null, days: null };
   const level = days < AGE_RECENT_DAYS ? 'recent' : days < AGE_OLD_DAYS ? 'surveiller' : 'ancien';
   return { level, since, days: Math.max(0, Math.floor(days)) };
 }
@@ -75,7 +76,12 @@ export function ageText(days) {
   return `il y a ${Math.floor(days / 365.25)} ans`;
 }
 
-export const AGE_LABELS = Object.freeze({ recent: 'récent', surveiller: 'à surveiller', ancien: 'à changer' });
+export const AGE_LABELS = Object.freeze({ recent: 'récent', surveiller: 'à surveiller', ancien: 'à changer', inconnu: 'date inconnue' });
+
+/** Texte d'une pastille : « à changer · changé il y a 2 ans », « date inconnue · à remplacer ». */
+export function ageBadgeText(age) {
+  return age.level === 'inconnu' ? 'date inconnue · à remplacer' : `${AGE_LABELS[age.level]} · changé ${ageText(age.days)}`;
+}
 
 export function tombstone(entry, now = Date.now()) {
   return {

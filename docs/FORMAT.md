@@ -80,8 +80,9 @@ Contenu déchiffré :
 
 - `password_changed` (facultatif, ajouté le 2026-12-31) : date ISO 8601 du dernier changement du **mot de passe**
   lui-même (création comprise) ; une modification d'un autre champ ne la change pas. Une version qui ne le connaît
-  pas le recopie sans le mettre à jour ; absent, on prend `created` (estimation la plus prudente). Sert à l'âge affiché
-  du mot de passe : moins de 30 jours « récent », moins d'un an « à surveiller », au-delà « à changer ».
+  pas le recopie sans le mettre à jour. Sert à l'âge affiché du mot de passe : moins de 30 jours « récent », moins d'un
+  an « à surveiller », au-delà « à changer ». Absent ou illisible (entrée enregistrée avant la 0.10.0) : « date
+  inconnue », à remplacer en priorité — la date de création de l'entrée ne dit rien de l'âge du mot de passe.
 - `origins` : origines **exactes** (schéma + hôte + port). Le préremplissage n'est proposé que sur
   une origine listée, jamais sur un domaine « ressemblant ».
 - Suppression = entrée gardée avec `deleted: true` et ses champs secrets vidés (pierre tombale),

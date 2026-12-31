@@ -162,9 +162,10 @@
     <string name="sync_alert">Attention : un fichier inattendu a été supprimé du lab ; quelqu\'un détient peut-être l\'ancienne clé et un accès à votre compte.</string>
 
     <!-- Âge des mots de passe (lot 16) -->
-    <string name="age_ancien">%1$d mot(s) de passe à changer : inchangé(s) depuis plus d\'un an.</string>
+    <string name="age_inconnu">%1$d mot(s) de passe à remplacer en priorité : date inconnue (enregistrés avant la version 0.10.0).</string>
+    <string name="age_ancien">%1$d à changer : inchangé(s) depuis plus d\'un an.</string>
     <string name="age_surveiller">%1$d à surveiller : inchangé(s) depuis plus d\'un mois.</string>
-    <string name="age_pourquoi">Une ancienne copie volée du coffre (appareil, clé USB, sauvegarde) peut être cassée plus tard et révéler les mots de passe tels qu\'ils étaient alors. Récent : moins d\'un mois. À surveiller : moins d\'un an. À changer : plus d\'un an. Cela ne mesure pas une fuite du site lui-même.</string>
-    <string name="age_fiche">Mot de passe du %1$s%2$s</string>
-    <string name="age_defaut">, date de création à défaut</string>
+    <string name="age_pourquoi">Une ancienne copie volée du coffre (appareil, clé USB, sauvegarde) peut être cassée plus tard et révéler les mots de passe tels qu\'ils étaient alors. Récent : moins d\'un mois. À surveiller : moins d\'un an. À changer : plus d\'un an. Date inconnue : enregistré avant la version 0.10.0, à remplacer en priorité. Cela ne mesure pas une fuite du site lui-même.</string>
+    <string name="age_fiche">mot de passe du %1$s</string>
+    <string name="age_fiche_inconnue">enregistré avant la version 0.10.0 : on ne sait pas depuis quand il sert ; remplacez-le pour repartir d\'une date sûre</string>
 </resources>

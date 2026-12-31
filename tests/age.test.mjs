@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { ageText, editEntry, newEntry, passwordAge, tombstone } from '../src/lib/entries.js';
+import { ageBadgeText, ageText, editEntry, newEntry, passwordAge, tombstone } from '../src/lib/entries.js';
 
 const DAY = 86_400_000;
 const T0 = Date.UTC(2025, 0, 1);
@@ -28,11 +28,14 @@ test('seul un changement du mot de passe remet l\'âge à zéro', () => {
   assert.equal(same.password_changed, pw.password_changed, 'même mot de passe retapé : pas un changement');
 });
 
-test('entrée d\'une version antérieure, sans le champ : date de création (estimation prudente)', () => {
+test('entrée d\'une version antérieure, sans le champ ou date illisible : date inconnue, à remplacer', () => {
   const { password_changed, ...old } = newEntry({ name: 'Vieux', password: 'x' }, T0);
   assert.equal(password_changed !== undefined, true);
-  const edited = { ...old, updated: new Date(T0 + 300 * DAY).toISOString() };
-  assert.equal(passwordAge(edited, T0 + 400 * DAY).level, 'ancien');
+  assert.deepEqual(passwordAge(old, T0 + DAY), { level: 'inconnu', since: null, days: null }, 'même créée hier');
+  assert.equal(passwordAge({ ...old, password_changed: 'pas une date' }, T0).level, 'inconnu');
+  assert.equal(ageBadgeText(passwordAge(old, T0)), 'date inconnue · à remplacer');
+  const replaced = editEntry(old, { password: 'neuf' }, T0 + 2 * DAY);
+  assert.equal(passwordAge(replaced, T0 + 3 * DAY).level, 'recent', 'remplacé : repart d\'une date sûre');
 });
 
 test('pas d\'âge pour une pierre tombale ni une entrée sans mot de passe', () => {

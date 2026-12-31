@@ -23,6 +23,7 @@ input[type=search] { min-height: 44px; width: 100%; padding: 8px 10px; border-ra
 .age::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentColor; flex: none; }
 .age.recent { color: var(--ok); }
 .age.surveiller { color: var(--warn); }
-.age.ancien { color: var(--danger); }
+.age.ancien, .age.inconnu { color: var(--danger); }
+.age.inconnu::before { background: transparent; border: 2px solid currentColor; }
 #age-summary details { margin-top: 6px; }
 #age-summary summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

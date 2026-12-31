@@ -72,7 +72,7 @@ const labJson = (lab, rel) => {
 };
 const keyId = (page) => call(page, async () => (await (await import('/lib/extension.js')).extensionVault().keyFile()).key_id);
 const sync = (page) => call(page, async () => {
-  try { return await (await import('/lib/extension.js')).ask('synchroniser'); } catch (e) { return { ok: false, code: e.code, message: e.message }; }
+  try { return await (await import('/lib/extension.js')).ask('synchroniser', { wait: true }); } catch (e) { return { ok: false, code: e.code, message: e.message }; }
 });
 
 async function connected(P, lab, keyFile) {

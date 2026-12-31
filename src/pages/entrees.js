@@ -1,6 +1,6 @@
 // « Mes mots de passe » : liste, recherche, fiche. Tout contenu d'entrée est affiché par textContent.
 import { CoffreError } from '../lib/crypto.js';
-import { editEntry, hostOf, newEntry, searchEntries, tombstone, passwordAge, ageText, AGE_LABELS } from '../lib/entries.js';
+import { editEntry, hostOf, newEntry, searchEntries, tombstone, passwordAge, ageBadgeText } from '../lib/entries.js';
 import { api, ask, entryStore, extensionVault } from '../lib/extension.js';
 import { generatePassword } from '../lib/generator.js';
 import { copySecret } from '../ui/clipboard.js';
@@ -59,18 +59,20 @@ async function load() {
 function ageBadge(age) {
   const el = document.createElement('span');
   el.className = `age ${age.level}`;
-  el.textContent = `${AGE_LABELS[age.level]} · changé ${ageText(age.days)}`;
+  el.textContent = ageBadgeText(age);
   return el;
 }
 
 function renderAgeSummary() {
   const ages = entries.map((e) => passwordAge(e)).filter(Boolean);
   const old = ages.filter((a) => a.level === 'ancien').length;
+  const unknown = ages.filter((a) => a.level === 'inconnu').length;
   const watch = ages.filter((a) => a.level === 'surveiller').length;
-  $('age-summary').hidden = !old && !watch;
-  $('age-summary').className = `alert ${old ? 'danger' : 'warn'}`;
+  $('age-summary').hidden = !old && !unknown && !watch;
+  $('age-summary').className = `alert ${old || unknown ? 'danger' : 'warn'}`;
   $('age-summary-text').textContent = [
-    old ? `${old} mot(s) de passe à changer : inchangé(s) depuis plus d'un an.` : '',
+    unknown ? `${unknown} mot(s) de passe à remplacer en priorité : date inconnue (enregistrés avant la version 0.10.0).` : '',
+    old ? `${old} à changer : inchangé(s) depuis plus d'un an.` : '',
     watch ? `${watch} à surveiller : inchangé(s) depuis plus d'un mois.` : '',
   ].filter(Boolean).join(' ');
 }
@@ -112,8 +114,9 @@ function fill(e) {
     : '';
   const age = e && passwordAge(e);
   if (age) {
-    $('meta').append(document.createElement('br'), ageBadge(age),
-      ` (mot de passe du ${new Date(age.since).toLocaleDateString('fr-FR')}${e.password_changed ? '' : ', date de création à défaut'})`);
+    $('meta').append(document.createElement('br'), ageBadge(age), age.since
+      ? ` (mot de passe du ${new Date(age.since).toLocaleDateString('fr-FR')})`
+      : ' (enregistré avant la version 0.10.0 : on ne sait pas depuis quand il sert ; remplacez-le pour repartir d\'une date sûre)');
   }
 }
 

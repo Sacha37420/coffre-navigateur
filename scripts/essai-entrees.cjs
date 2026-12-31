@@ -167,12 +167,13 @@ const saved = (page) => page.waitForFunction(() => document.querySelector('#stat
     await p.reload();
     await p.waitForSelector('#age-summary:not([hidden])');
     const summary = await p.textContent('#age-summary-text');
-    check('âge : bandeau « 1 à changer, 1 à surveiller »', summary.includes('1 mot(s) de passe à changer') && summary.includes('1 à surveiller'), summary);
+    check('âge : bandeau « 1 à remplacer en priorité (date inconnue), 1 à surveiller »',
+      summary.includes('1 mot(s) de passe à remplacer en priorité') && summary.includes('1 à surveiller'), summary);
     check('âge : pastilles et durées dans la liste',
-      (await p.textContent('#list button:has-text("Vieux site") .age')).startsWith('à changer · changé il y a 2 ans')
+      (await p.textContent('#list button:has-text("Vieux site") .age')) === 'date inconnue · à remplacer'
       && (await p.textContent('#list button:has-text("Moyen site") .age')).startsWith('à surveiller · changé il y a 3 mois'));
     await p.click('#list button:has-text("Vieux site")');
-    check('âge : la fiche dit que la date de création sert à défaut', (await p.textContent('#meta')).includes('date de création à défaut'));
+    check('âge : la fiche explique la date inconnue', (await p.textContent('#meta')).includes('enregistré avant la version 0.10.0'));
     await p.fill('#f-password', 'tout-neuf');
     await p.click('#save');
     await saved(p);
