@@ -118,8 +118,11 @@ class LabTest {
         assertNull("connexion en attente consommée", st.pending)
         assertTrue(s.connected())
         assertEquals("moi", st.user)
+        // Seulement { key_id, iv, ct }, aucune valeur de jeton en clair (chercher « A1 » sans guillemets échouait au
+        // hasard : un texte en base64 peut le contenir).
+        assertEquals(setOf("key_id", "iv", "ct"), st.sealed!!.keys().asSequence().toSet())
         val sealed = st.sealed.toString()
-        assertFalse("rien de lisible dans la copie gardée", sealed.contains("A1") || sealed.contains("R1"))
+        assertFalse("rien de lisible dans la copie gardée", sealed.contains("\"A1\"") || sealed.contains("\"R1\""))
         assertEquals("Bearer A1", http.calls.last().third)
     }
 

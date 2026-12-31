@@ -154,8 +154,9 @@ test('connexion : PKCE, jetons en session seulement', async () => {
   const challenge = toB64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   assert.equal(s.launches[0].url.searchParams.get('code_challenge'), challenge);
   assert.equal(s.session.m.get('jetons').access, 'A1');
-  assert.ok(!JSON.stringify([...s.local.m]).includes('A1'));
-  assert.ok(!JSON.stringify([...s.local.m]).includes('R1'));
+  // Jeton en clair = la valeur entre guillemets ; « A1 » seul peut apparaître par hasard dans un texte en base64.
+  assert.ok(!JSON.stringify([...s.local.m]).includes('"A1"'));
+  assert.ok(!JSON.stringify([...s.local.m]).includes('"R1"'));
   assert.equal(await s.auth.connected(), true);
 });
 
@@ -287,7 +288,8 @@ test('jetons scellés par la clé du coffre : survivent au redémarrage, illisib
   await s1.auth.setLab('https://lab.fr');
   await s1.auth.login();
   const sealed = JSON.stringify(local.m.get('jetons_scelles'));
-  assert.ok(sealed && !sealed.includes('A1') && !sealed.includes('R1'), 'copie chiffrée, rien de lisible');
+  assert.deepEqual(Object.keys(local.m.get('jetons_scelles')).sort(), ['ct', 'iv', 'key_id']);
+  assert.ok(sealed && !sealed.includes('"A1"') && !sealed.includes('"R1"'), 'copie chiffrée, rien de lisible');
 
   const s2 = make();                                     // « redémarrage » : session vide
   assert.equal(await s2.auth.token(), 'A1');
