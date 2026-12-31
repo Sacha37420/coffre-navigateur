@@ -29,6 +29,9 @@ android {
     namespace = "io.github.sacha37420.coffre"
     compileSdk = 36
 
+    // Liste des mots de passe courants (lot 18) : un seul fichier, celui de l'extension (src/data).
+    sourceSets["main"].assets.srcDir(rootProject.projectDir.parentFile.resolve("src/data"))
+
     defaultConfig {
         // Identifiant définitif : le changer après une première installation crée une autre application.
         applicationId = "io.github.sacha37420.coffre"

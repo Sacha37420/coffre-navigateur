@@ -16,6 +16,7 @@ import android.widget.TextView
 import android.widget.Toast
 import io.github.sacha37420.coffre.core.CoffreException
 import io.github.sacha37420.coffre.core.Entries
+import io.github.sacha37420.coffre.core.Solidite
 import io.github.sacha37420.coffre.core.Generator
 import org.json.JSONObject
 import java.text.DateFormat
@@ -105,6 +106,12 @@ class FicheActivity : Activity() {
                 val since = a.since
                 sb.append(" (").append(if (since != null) getString(R.string.age_fiche,
                     DateFormat.getDateInstance(DateFormat.SHORT).format(Date.from(Instant.parse(since)))) else getString(R.string.age_fiche_inconnue)).append(")")
+            }
+            Solidite.rateAll(coffre.vault.peekKey()?.let { k -> coffre.entries.decryptAll(k).first } ?: listOf(it), coffre.commonPasswords)[it.optString("id")]?.let { s ->
+                sb.append("\n")
+                EntreesActivity.appendStrength(sb, s, this)
+                val why = s.reasons.map { r -> Solidite.REASONS[r] + if (r == "reutilise" || r == "semblable") " (${s.with.joinToString(", ")})" else "" }
+                if (why.isNotEmpty()) sb.append(" : ").append(why.joinToString(" ; ")).append(".")
             }
             sb
         } ?: ""

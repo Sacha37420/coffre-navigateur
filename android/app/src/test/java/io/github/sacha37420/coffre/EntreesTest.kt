@@ -184,12 +184,36 @@ class EntreesTest {
             val m = list.adapter.getItem(i) as Map<*, *>
             m["titre"].toString() to m["sous"].toString()
         }
-        assertTrue(rows["Vieux site"]!!.startsWith("○ date inconnue · à remplacer"))
-        assertTrue(rows["Moyen site"]!!.startsWith("● à surveiller · changé il y a 3 mois"))
-        assertTrue(rows["Banque Épargne"]!!.startsWith("● récent"))
+        assertTrue(rows["Vieux site"]!!.lines().any { it.startsWith("○ date inconnue · à remplacer") })
+        assertTrue(rows["Moyen site"]!!.lines().any { it.startsWith("● à surveiller · changé il y a 3 mois") })
+        assertTrue(rows["Banque Épargne"]!!.lines().any { it.startsWith("● récent") })
         val id = live().first { it.getString("name") == "Vieux site" }.getString("id")
         val f = Robolectric.buildActivity(FicheActivity::class.java,
             android.content.Intent(a, FicheActivity::class.java).putExtra(FicheActivity.EXTRA_ID, id)).setup().get()
         assertTrue(f.findViewById<TextView>(R.id.f_meta).text.contains("enregistré avant la version 0.10.0"))
+    }
+
+    @Test fun `solidite - liste integree lue, pastilles, reutilisation, fiche`() {
+        assertTrue("liste intégrée lue depuis le paquet", app.commonPasswords.size > 90_000)
+        val v = app.vault.key()!!
+        app.entries.put(v, Entries.newEntry("Courant", emptyList(), "", "Soleil2024!"))
+        app.entries.put(v, Entries.newEntry("Double A", emptyList(), "", "Kz8#mQ2!vL7p-Fort"))
+        app.entries.put(v, Entries.newEntry("Double B", emptyList(), "", "Kz8#mQ2!vL7p-Fort"))
+        app.entries.put(v, Entries.newEntry("Solide", emptyList(), "", "a=]]gV9V<HyJ{U7a>JV9"))
+        val a = Robolectric.buildActivity(EntreesActivity::class.java).setup().get()
+        val bandeau = a.findViewById<TextView>(R.id.e_age).text.toString()
+        assertTrue(bandeau, bandeau.contains("très faible") && bandeau.contains("plusieurs comptes"))
+        val list = a.findViewById<ListView>(R.id.e_liste)
+        val rows = (0 until list.adapter.count).associate { i ->
+            val m = list.adapter.getItem(i) as Map<*, *>
+            m["titre"].toString() to m["sous"].toString()
+        }
+        assertTrue(rows["Courant"]!!, rows["Courant"]!!.startsWith("◆ solidité : très faible\n"))
+        assertTrue(rows["Double A"]!!.startsWith("◆ solidité : très faible · réutilisé"))
+        assertTrue(rows["Solide"]!!.startsWith("◆ solidité : fort"))
+        val id = live().first { it.getString("name") == "Double A" }.getString("id")
+        val f = Robolectric.buildActivity(FicheActivity::class.java,
+            android.content.Intent(a, FicheActivity::class.java).putExtra(FicheActivity.EXTRA_ID, id)).setup().get()
+        assertTrue(f.findViewById<TextView>(R.id.f_meta).text.contains("utilisé aussi pour un autre compte (Double B)"))
     }
 }

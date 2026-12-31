@@ -62,6 +62,12 @@ class CoffreApp : Application() {
         }
     }
 
+    /** Liste intégrée des mots de passe courants (lot 18), lue une fois depuis le paquet, jamais depuis le réseau. */
+    val commonPasswords: Set<String> by lazy {
+        try { io.github.sacha37420.coffre.core.Solidite.parseCommon(assets.open("mots-de-passe-courants.txt").use { String(it.readBytes(), Charsets.UTF_8) }) }
+        catch (e: Exception) { emptySet() }
+    }
+
     /** Résultat du dernier passage (nombres seulement, ou message fixe). */
     class SyncStatus(val at: Long, val ok: Boolean, val text: String)
 

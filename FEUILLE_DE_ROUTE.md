@@ -327,25 +327,31 @@ cherchait « A1 » dans un texte en base64 (échec au hasard).
 de passe à remplacer en priorité. Vérifié : `npm test` 89/89, essai des entrées 28/28, `:core:test` 66/66,
 `:app:testDebugUnitTest` 23/23, `lintDebug` 0 erreur.
 
-## Lot 18 — Solidité des mots de passe (extension et Android)   ·   statut : en cours
+## Lot 18 — Solidité des mots de passe (extension et Android)   ·   statut : livré
 **Objectif :** caractériser la solidité de chaque mot de passe et repérer ceux qui sont courants, proches d'un mot de
 passe courant ou réutilisés, **sur l'appareil seulement** : aucun mot de passe ni rien qui en soit dérivé ne part.
 **Décisions du propriétaire (2026-12-31) :** ne rien envoyer (pas de service en ligne, même par début d'empreinte) ;
 récupérer seulement une liste. Liste intégrée à l'extension et à l'application (choix par défaut, faute de réponse :
 hors ligne, rien à régler sur le lab).
 **Tâches :**
-- [ ] `src/data/mots-de-passe-courants.txt` : 100 000 mots de passe courants (SecLists, licence MIT) + liste française ;
+- [x] `src/data/mots-de-passe-courants.txt` : 100 000 mots de passe courants (SecLists, licence MIT) + liste française ;
   origine et empreinte dans `src/data/LISEZMOI.md`
-- [ ] Règle commune (JS et Kotlin, vecteurs croisés `tests/vecteurs/solidite.json`) : très faible (courant, proche d'un
+- [x] Règle commune (JS et Kotlin, vecteurs croisés `tests/vecteurs/solidite.json`) : très faible (courant, proche d'un
   courant après minuscules, substitutions 0→o, @→a…, chiffres et symboles ajoutés, une lettre de trop ; suite ou
   répétition ; moins de 8 caractères ; chiffres seuls), faible, correct, fort (estimation de la diversité)
-- [ ] Mots de passe réutilisés (identiques ou de même base) entre entrées
-- [ ] Extension : pastille de solidité dans la liste, raisons dans la fiche, bandeau des priorités
-- [ ] Android : mêmes règles et affichage
+- [x] Mots de passe réutilisés (identiques ou de même base) entre entrées
+- [x] Extension : pastille de solidité dans la liste, raisons dans la fiche, bandeau des priorités
+- [x] Android : mêmes règles et affichage
 **Tests à passer avant de clore le lot :**
-- [ ] Tests unitaires (Node et JVM) : chaque raison, mots de passe du générateur « fort », réutilisation, vecteurs croisés
-- [ ] Essai Chromium et tests d'écrans : pastilles, raisons, bandeau ; aucune requête réseau pendant l'évaluation
-**Vérifié le :** —
+- [x] Tests unitaires (Node et JVM) : chaque raison, mots de passe du générateur « fort », réutilisation, vecteurs croisés
+- [x] Essai Chromium et tests d'écrans : pastilles, raisons, bandeau ; aucune requête réseau pendant l'évaluation
+**Vérifié le :** 2026-12-31 — `npm test` 95/95 (dont `tests/solidite.test.mjs` 6/6 : liste intégrée, chaque raison,
+200 mots de passe du générateur tous « forts », réutilisation identique et presque identique, pierre tombale ignorée,
+vecteurs croisés, un seul `fetch` dans le module, pour lire la liste du paquet) ; essai des entrées 33/33 (dont la
+solidité : bandeau, pastilles « très faible », « très faible · réutilisé », « fort », raison et autre compte nommé dans la
+fiche, **aucune requête hors de l'extension pendant l'évaluation**) ; Android : `:core:test` 69/69 (dont `SoliditeTest`
+3/3 : vecteurs de l'extension, mêmes niveaux, raisons, diversité et réutilisation), `:app:testDebugUnitTest` 24/24 (liste
+lue depuis le paquet, pastilles, bandeau, fiche), `assembleDebug`, `lintDebug` 0 erreur.
 
 ## Lot 17 — Assistant de changement de mot de passe (extension)   ·   statut : à faire
 **Objectif :** changer le mot de passe d'un site depuis l'extension, sur la page de changement du site, ouverte dans un

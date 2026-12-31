@@ -168,4 +168,9 @@
     <string name="age_pourquoi">Une ancienne copie volée du coffre (appareil, clé USB, sauvegarde) peut être cassée plus tard et révéler les mots de passe tels qu\'ils étaient alors. Récent : moins d\'un mois. À surveiller : moins d\'un an. À changer : plus d\'un an. Date inconnue : enregistré avant la version 0.10.0, à remplacer en priorité. Cela ne mesure pas une fuite du site lui-même.</string>
     <string name="age_fiche">mot de passe du %1$s</string>
     <string name="age_fiche_inconnue">enregistré avant la version 0.10.0 : on ne sait pas depuis quand il sert ; remplacez-le pour repartir d\'une date sûre</string>
+
+    <!-- Solidité des mots de passe (lot 18) -->
+    <string name="force_tres_faible">%1$d mot(s) de passe très faible(s) : courants, proches d\'un mot de passe courant, trop courts ou réutilisés. À remplacer d\'abord.</string>
+    <string name="force_reutilise">%1$d utilisé(s) (ou presque) pour plusieurs comptes : une seule fuite les ouvre tous.</string>
+    <string name="force_pourquoi">Solidité estimée sur ce téléphone, avec une liste de 100 000 mots de passe courants intégrée à l\'application : rien n\'est envoyé.</string>
 </resources>
